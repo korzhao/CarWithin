@@ -24293,6 +24293,108 @@
           }
         }
       }
+    },
+    "雅迪重连失败 {1} 次，请检查仪表 Wi-Fi：{2}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yadea reconnect failed {1} times; check dashboard Wi-Fi: {2}"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雅迪重连失败 {1} 次，请检查仪表 Wi-Fi：{2}"
+          }
+        }
+      }
+    },
+    "雅迪连接中断（{1}），{2} 秒后重试（第 {3}/{4} 次）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yadea connection lost ({1}); retrying in {2} s ({3}/{4})"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雅迪连接中断（{1}），{2} 秒后重试（第 {3}/{4} 次）"
+          }
+        }
+      }
+    },
+    "雅迪连接中断，{1} 秒后重试（{2}/{3}）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yadea disconnected; retrying in {1} s ({2}/{3})"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雅迪连接中断，{1} 秒后重试（{2}/{3}）"
+          }
+        }
+      }
+    },
+    "正在重连雅迪仪表（第 {1}/{2} 次）…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconnecting to Yadea dashboard ({1}/{2})…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在重连雅迪仪表（第 {1}/{2} 次）…"
+          }
+        }
+      }
+    },
+    "── 以上为重启前历史日志，完整记录请点下方「导出诊断日志」 ──": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "── Previous session logs above; tap Export Diagnostic Log below for full history ──"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "── 以上为重启前历史日志，完整记录请点下方「导出诊断日志」 ──"
+          }
+        }
+      }
+    },
+    "「导出诊断日志」包含重启前的完整历史记录（最多约 1 MB）。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export Diagnostic Log includes full history across restarts (up to ~1 MB)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「导出诊断日志」包含重启前的完整历史记录（最多约 1 MB）。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

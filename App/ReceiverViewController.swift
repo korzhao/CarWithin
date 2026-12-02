@@ -983,6 +983,10 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             DispatchQueue.main.async { self?.refreshNetworkAddresses() }
         }
         wifiPathMonitor.start(queue: DispatchQueue(label: "CarWithin.wifiPath"))
+        let recentHistory = LocalDiagnosticLog.recentLines(limit: 120)
+        if !recentHistory.isEmpty {
+            lines = recentHistory + [CWL("── 以上为重启前历史日志，完整记录请点下方「导出诊断日志」 ──")]
+        }
         loadIdentity()
         loadWiFiPassword()
         modeChanged()
@@ -4023,7 +4027,7 @@ extension ReceiverViewController {
         let controller = page(CWL("日志")) { [unowned self] in
             [
                 SettingsSection(footer: CWL("最近 200 条，不含 Wi-Fi 密码和 MFi 私钥。"), [.view(logView)]),
-                SettingsSection([.action(CWL("复制日志"), icon: ("doc.on.doc.fill", .systemBlue)) { [unowned self] in
+                SettingsSection(footer: CWL("「导出诊断日志」包含重启前的完整历史记录（最多约 1 MB）。"), [.action(CWL("复制日志"), icon: ("doc.on.doc.fill", .systemBlue)) { [unowned self] in
                     self.copyLog(); self.alert(CWL("已复制"), CWL("日志已复制到剪贴板。"))
                 }, .action(CWL("导出诊断日志"), icon: ("square.and.arrow.up", .systemBlue)) { [unowned self] in
                     LocalDiagnosticLog.export { [weak self] url in

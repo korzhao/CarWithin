@@ -3,10 +3,11 @@ import CoreVideo
 import Foundation
 import ImageIO
 
-/// Shared canvas for Ninebot JPEG and Ninebot/ZEEHO H.264 outputs. Used only on the output queue.
+/// Shared canvas for Ninebot JPEG, Yadea JPEG, and Ninebot/ZEEHO H.264 outputs. Used only on the output queue.
 final class InstrumentVideoCanvas {
     private var bmsOverlay: CIImage?
     private var bmsConfiguration = ANTBMSCardConfiguration()
+    private let colorSpace = CGColorSpaceCreateDeviceRGB()
     private lazy var compositor = CIContext(options: [.useSoftwareRenderer: true, .cacheIntermediates: false])
     private var cachedJPEG: Data?
     private var cachedBounds: CGRect?
@@ -19,9 +20,11 @@ final class InstrumentVideoCanvas {
 
     func jpeg(_ image: CVPixelBuffer, in bounds: CGRect, refresh: Bool) -> Data? {
         if refresh || cachedJPEG == nil || cachedBounds != bounds {
-            cachedJPEG = compositor.jpegRepresentation(of: fittedCanvas(image, in: bounds),
-                colorSpace: CGColorSpaceCreateDeviceRGB(),
-                options: [kCGImageDestinationLossyCompressionQuality as CIImageRepresentationOption: 0.8])
+            cachedJPEG = autoreleasepool {
+                compositor.jpegRepresentation(of: fittedCanvas(image, in: bounds),
+                    colorSpace: colorSpace,
+                    options: [kCGImageDestinationLossyCompressionQuality as CIImageRepresentationOption: 0.8])
+            }
             cachedBounds = bounds
         }
         return cachedJPEG
@@ -32,18 +35,36 @@ final class InstrumentVideoCanvas {
         if !refresh, let cachedJPEG, cachedBounds == bounds, cachedJPEG.count <= byteLimit {
             return cachedJPEG
         }
-        let canvas = fittedCanvas(image, in: bounds)
-        let colorSpace = CGColorSpaceCreateDeviceRGB()
-        for quality in qualities {
-            if let data = compositor.jpegRepresentation(of: canvas, colorSpace: colorSpace,
-                options: [kCGImageDestinationLossyCompressionQuality as CIImageRepresentationOption: quality]),
-               !data.isEmpty, data.count <= byteLimit {
-                cachedJPEG = data
-                cachedBounds = bounds
-                return data
+        let encoded: Data? = autoreleasepool {
+            let canvas = fittedCanvas(image, in: bounds)
+            guard let cgImage = compositor.createCGImage(canvas, from: bounds, format: .RGBA8,
+                                                         colorSpace: colorSpace, deferred: false) else {
+                return nil
             }
+            for quality in qualities {
+                if let data = Self.encodeJPEG(cgImage, quality: quality),
+                   !data.isEmpty, data.count <= byteLimit {
+                    return data
+                }
+            }
+            return nil
         }
-        return nil
+        if let encoded {
+            cachedJPEG = encoded
+            cachedBounds = bounds
+        }
+        return encoded
+    }
+
+    private static func encodeJPEG(_ image: CGImage, quality: CGFloat) -> Data? {
+        guard let buffer = CFDataCreateMutable(kCFAllocatorDefault, 0),
+              let destination = CGImageDestinationCreateWithData(buffer, "public.jpeg" as CFString, 1, nil) else {
+            return nil
+        }
+        let options: CFDictionary = [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary
+        CGImageDestinationAddImage(destination, image, options)
+        guard CGImageDestinationFinalize(destination) else { return nil }
+        return buffer as Data
     }
 
     private enum CanvasError: LocalizedError {
@@ -60,7 +81,9 @@ final class InstrumentVideoCanvas {
                                          [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary, &buffer)
         guard status == kCVReturnSuccess, let buffer else { throw CanvasError.allocation(status) }
         let bounds = CGRect(x: 0, y: 0, width: width, height: height)
-        compositor.render(fittedCanvas(image, in: bounds), to: buffer, bounds: bounds, colorSpace: CGColorSpaceCreateDeviceRGB())
+        autoreleasepool {
+            compositor.render(fittedCanvas(image, in: bounds), to: buffer, bounds: bounds, colorSpace: colorSpace)
+        }
         return buffer
     }
 

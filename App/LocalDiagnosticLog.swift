@@ -32,6 +32,33 @@ enum LocalDiagnosticLog {
             } catch { /* Diagnostics must not stop a projection session. */ }
         }
     }
+    static func recentLines(limit: Int = 120) -> [String] {
+        guard limit > 0 else { return [] }
+        return queue.sync {
+            let maxReadBytes = 64 * 1024
+            func readTail(of name: String) -> [String] {
+                let file = directory.appendingPathComponent(name)
+                guard let handle = try? FileHandle(forReadingFrom: file) else { return [] }
+                defer { try? handle.close() }
+                let size = (try? handle.seekToEnd()) ?? 0
+                guard size > 0 else { return [] }
+                let offset = size > UInt64(maxReadBytes) ? size - UInt64(maxReadBytes) : 0
+                try? handle.seek(toOffset: offset)
+                guard let data = try? handle.readToEnd(), !data.isEmpty else { return [] }
+                var text = String(decoding: data, as: UTF8.self)
+                if offset > 0, let firstNewline = text.firstIndex(of: "\n") {
+                    text = String(text[text.index(after: firstNewline)...])
+                }
+                return text.split(whereSeparator: \.isNewline).map(String.init)
+            }
+            let current = readTail(of: "current.log")
+            if current.count >= limit {
+                return Array(current.suffix(limit))
+            }
+            let previous = readTail(of: "previous.log")
+            return Array((previous + current).suffix(limit))
+        }
+    }
     static func export(_ completion: @escaping (URL?) -> Void) {
         queue.async {
             let content = ["previous.log", "current.log"].compactMap { try? Data(contentsOf: directory.appendingPathComponent($0)) }.reduce(Data(), +)
