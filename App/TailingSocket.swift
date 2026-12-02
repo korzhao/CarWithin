@@ -129,6 +129,30 @@ final class TailingSocket: @unchecked Sendable {
         return data
     }
 
+    func readSome(maxBytes: Int = 4096, timeout: TimeInterval = 10) throws -> Data {
+        guard maxBytes > 0, maxBytes <= 8 * 1_024 * 1_024 else {
+            throw TailingError.protocolFailure(CWL("TCP 读取长度异常"))
+        }
+        let fd = try duplicate()
+        defer { release(fd) }
+        let deadline = Self.now + timeout
+        var data = Data(count: maxBytes)
+        while true {
+            try wait(fd, events: Int16(POLLIN), deadline: deadline, operation: CWL("接收仪表数据"))
+            let received = data.withUnsafeMutableBytes { bytes in
+                Darwin.recv(fd, bytes.baseAddress!, maxBytes, 0)
+            }
+            if received > 0 {
+                data.count = received
+                return data
+            } else if received == 0 {
+                throw TailingError.closed
+            } else if errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR {
+                throw TailingError.system(CWL("接收 TCP"), errno)
+            }
+        }
+    }
+
     func write(_ data: Data, timeout: TimeInterval = 5) throws {
         writer.lock()
         defer { writer.unlock() }

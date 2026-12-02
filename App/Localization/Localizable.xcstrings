@@ -23613,6 +23613,686 @@
           }
         }
       }
+    },
+    "雅迪": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yadea"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雅迪"
+          }
+        }
+      }
+    },
+    "雅迪 5/6/7 寸": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yadea 5/6/7-inch"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雅迪 5/6/7 寸"
+          }
+        }
+      }
+    },
+    "雅迪仪表连接": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yadea Dashboard"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雅迪仪表连接"
+          }
+        }
+      }
+    },
+    "正在连接雅迪仪表…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecting to Yadea dashboard…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在连接雅迪仪表…"
+          }
+        }
+      }
+    },
+    "雅迪解码恢复": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yadea decode recovery"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雅迪解码恢复"
+          }
+        }
+      }
+    },
+    "雅迪解码恢复：{1}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yadea decode recovery: {1}"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雅迪解码恢复：{1}"
+          }
+        }
+      }
+    },
+    "雅迪连接失败：{1}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yadea connection failed: {1}"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雅迪连接失败：{1}"
+          }
+        }
+      }
+    },
+    "雅迪仪表拒绝请求（NRC {1}）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yadea dashboard rejected request (NRC {1})"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雅迪仪表拒绝请求（NRC {1}）"
+          }
+        }
+      }
+    },
+    "请输入有效的雅迪仪表 IPv4 地址，与本机 IP 不同。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid Yadea dashboard IPv4 address different from this device."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入有效的雅迪仪表 IPv4 地址，与本机 IP 不同。"
+          }
+        }
+      }
+    },
+    "请输入 1–65535 范围内的雅迪控制和画面端口。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter Yadea control and video ports between 1 and 65535."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入 1–65535 范围内的雅迪控制和画面端口。"
+          }
+        }
+      }
+    },
+    "在系统 WLAN 加入雅迪仪表热点（YD…ICM），打开仪表投屏后再启动本机 CarPlay。画面自动按仪表协商尺寸输出，操作在 iPhone 上完成。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Join the Yadea dashboard Wi-Fi hotspot (YD…ICM) in System Settings, open dashboard projection, then start CarPlay. Resolution and FPS negotiate automatically; control stays on iPhone."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在系统 WLAN 加入雅迪仪表热点（YD…ICM），打开仪表投屏后再启动本机 CarPlay。画面自动按仪表协商尺寸输出，操作在 iPhone 上完成。"
+          }
+        }
+      }
+    },
+    "画面 UDP 端口": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video UDP Port"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面 UDP 端口"
+          }
+        }
+      }
+    },
+    "推算雅迪热点与密码": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Derive Yadea Hotspot & Password"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "推算雅迪热点与密码"
+          }
+        }
+      }
+    },
+    "跟随仪表协商 · JPEG · UDP 8889": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Negotiated with dashboard · JPEG · UDP 8889"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跟随仪表协商 · JPEG · UDP 8889"
+          }
+        }
+      }
+    },
+    "连接雅迪仪表时会自动协商分辨率与帧率（回退 800×480 @ 10 FPS），支持锁屏继续更新与 BMS 电池卡片叠加。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resolution and frame rate are negotiated automatically (fallback 800×480 @ 10 FPS). Supports lock-screen updates and BMS battery card overlay."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接雅迪仪表时会自动协商分辨率与帧率（回退 800×480 @ 10 FPS），支持锁屏继续更新与 BMS 电池卡片叠加。"
+          }
+        }
+      }
+    },
+    "仪表已连接 · {1}×{2} @ {3} FPS，等待 CarPlay 画面…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dashboard connected · {1}×{2} @ {3} FPS, waiting for CarPlay video…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仪表已连接 · {1}×{2} @ {3} FPS，等待 CarPlay 画面…"
+          }
+        }
+      }
+    },
+    "正在投屏 · {1}×{2} · JPEG · {3} FPS": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Casting · {1}×{2} · JPEG · {3} FPS"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在投屏 · {1}×{2} · JPEG · {3} FPS"
+          }
+        }
+      }
+    },
+    "雅迪 JPEG 转码使用 CPU，锁屏后继续更新画面（上限 80 KiB）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yadea JPEG encoding uses CPU and continues updating while locked (80 KiB limit)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雅迪 JPEG 转码使用 CPU，锁屏后继续更新画面（上限 80 KiB）"
+          }
+        }
+      }
+    },
+    "雅迪 UDP 发送缓冲区繁忙，已跳过一帧：{1}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yadea UDP send buffer busy, skipped one frame: {1}"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雅迪 UDP 发送缓冲区繁忙，已跳过一帧：{1}"
+          }
+        }
+      }
+    },
+    "雅迪窗口 %.1f 秒：发送 %.1f FPS，JPEG 平均 %.1f / 最大 %.1f KiB，跳过 %d 帧": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yadea window %.1f s: %.1f FPS, JPEG avg %.1f / max %.1f KiB, skipped %d"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雅迪窗口 %.1f 秒：发送 %.1f FPS，JPEG 平均 %.1f / 最大 %.1f KiB，跳过 %d 帧"
+          }
+        }
+      }
+    },
+    "自动取网关": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto gateway"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动取网关"
+          }
+        }
+      }
+    },
+    "热点与端口": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hotspot & Ports"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "热点与端口"
+          }
+        }
+      }
+    },
+    "如何获取热点密码": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How to get the hotspot password"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如何获取热点密码"
+          }
+        }
+      }
+    },
+    "参考最低仪表固件：5 寸 ≥ 1.44、6 寸 ≥ 1.28、7 寸 ≥ 1.94。iOS 不支持 Wi-Fi Direct，请在系统「设置 → 无线局域网」手动加入仪表 AP 热点（YD…ICM），并在「Wi-Fi 与网络」保存同一热点名称与密码后启动 CarPlay。IP 留空时自动尝试同网段 .1（默认 192.168.7.1）。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reference minimum dashboard firmware: 5-inch ≥ 1.44, 6-inch ≥ 1.28, 7-inch ≥ 1.94. iOS has no Wi-Fi Direct; join the dashboard AP hotspot (YD…ICM) in System Settings → Wi-Fi and save the same credentials in Wi-Fi & Network before starting CarPlay. Leave IP blank to try subnet .1 (default 192.168.7.1)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "参考最低仪表固件：5 寸 ≥ 1.44、6 寸 ≥ 1.28、7 寸 ≥ 1.94。iOS 不支持 Wi-Fi Direct，请在系统「设置 → 无线局域网」手动加入仪表 AP 热点（YD…ICM），并在「Wi-Fi 与网络」保存同一热点名称与密码后启动 CarPlay。IP 留空时自动尝试同网段 .1（默认 192.168.7.1）。"
+          }
+        }
+      }
+    },
+    "雅迪仪表使用 TCP 8888 控制握手与 1 Hz 心跳、UDP 8889 分片传输 JPEG 画面（单帧上限 80 KiB），分辨率和帧率由仪表自动协商。声音沿用 iPhone 或车辆蓝牙媒体音频，操作在 iPhone 上完成。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yadea dashboards use TCP 8888 for control/1 Hz heartbeat and UDP 8889 for fragmented JPEG frames (80 KiB limit), with automatic resolution/FPS negotiation. Audio stays on iPhone or vehicle Bluetooth; touch stays on iPhone."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雅迪仪表使用 TCP 8888 控制握手与 1 Hz 心跳、UDP 8889 分片传输 JPEG 画面（单帧上限 80 KiB），分辨率和帧率由仪表自动协商。声音沿用 iPhone 或车辆蓝牙媒体音频，操作在 iPhone 上完成。"
+          }
+        }
+      }
+    },
+    "如果不知道 YD…ICM 热点的密码，可点上方「推算雅迪热点与密码」，输入车辆蓝牙 MAC 地址（如 AA:01:02:03:04:05）即可自动算出热点名称与 Yadea@… 密码并一键保存为 Wi-Fi 预设。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you do not know the YD…ICM hotspot password, tap Derive Yadea Hotspot & Password above and enter the vehicle's Bluetooth MAC (e.g. AA:01:02:03:04:05) to compute the SSID and Yadea@… password and save it as a Wi-Fi preset."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果不知道 YD…ICM 热点的密码，可点上方「推算雅迪热点与密码」，输入车辆蓝牙 MAC 地址（如 AA:01:02:03:04:05）即可自动算出热点名称与 Yadea@… 密码并一键保存为 Wi-Fi 预设。"
+          }
+        }
+      }
+    },
+    "输入车辆蓝牙 MAC 地址（6 段十六进制，例如 AA:01:02:03:04:05）；或留空蓝牙 MAC，填写热点名称（YD…ICM）与热点 BSSID。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the vehicle Bluetooth MAC (6 hex bytes, e.g. AA:01:02:03:04:05), or leave it blank and enter the hotspot SSID (YD…ICM) and BSSID."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入车辆蓝牙 MAC 地址（6 段十六进制，例如 AA:01:02:03:04:05）；或留空蓝牙 MAC，填写热点名称（YD…ICM）与热点 BSSID。"
+          }
+        }
+      }
+    },
+    "车辆蓝牙 MAC（例如 AA:01:02:03:04:05）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vehicle BLE MAC (e.g. AA:01:02:03:04:05)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "车辆蓝牙 MAC（例如 AA:01:02:03:04:05）"
+          }
+        }
+      }
+    },
+    "可选：热点名称（YD…ICM）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional: Hotspot SSID (YD…ICM)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可选：热点名称（YD…ICM）"
+          }
+        }
+      }
+    },
+    "可选：热点 BSSID（例如 AA:BB:CC:DD:EE:FF）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional: Hotspot BSSID (e.g. AA:BB:CC:DD:EE:FF)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可选：热点 BSSID（例如 AA:BB:CC:DD:EE:FF）"
+          }
+        }
+      }
+    },
+    "计算": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calculate"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "计算"
+          }
+        }
+      }
+    },
+    "格式不正确": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid Format"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "格式不正确"
+          }
+        }
+      }
+    },
+    "蓝牙 MAC 需要 6 段十六进制，例如 AA:01:02:03:04:05。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth MAC must have 6 hex bytes, e.g. AA:01:02:03:04:05."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "蓝牙 MAC 需要 6 段十六进制，例如 AA:01:02:03:04:05。"
+          }
+        }
+      }
+    },
+    "缺少输入": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Missing Input"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缺少输入"
+          }
+        }
+      }
+    },
+    "请填写车辆蓝牙 MAC，或者同时填写热点名称与 BSSID。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter either the vehicle Bluetooth MAC, or both hotspot SSID and BSSID."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请填写车辆蓝牙 MAC，或者同时填写热点名称与 BSSID。"
+          }
+        }
+      }
+    },
+    "雅迪热点信息": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yadea Hotspot Credentials"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雅迪热点信息"
+          }
+        }
+      }
+    },
+    "热点名称（SSID）：{1}\n热点密码：{2}\n默认仪表 IP：{3}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSID: {1}\nPassword: {2}\nDefault Dashboard IP: {3}"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "热点名称（SSID）：{1}\n热点密码：{2}\n默认仪表 IP：{3}"
+          }
+        }
+      }
+    },
+    "复制密码": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Password"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制密码"
+          }
+        }
+      }
+    },
+    "复制密码并保存为 Wi-Fi 预设": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Password & Save Wi-Fi Preset"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制密码并保存为 Wi-Fi 预设"
+          }
+        }
+      }
+    },
+    "已保存 Wi-Fi 预设“{1}”，密码已复制": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved Wi-Fi preset \"{1}\" and copied password"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存 Wi-Fi 预设“{1}”，密码已复制"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -69,6 +69,8 @@ final class NativeReceiver {
     var onCfmotoState: ((String) -> Void)?
     private let tailing = TailingOutput()
     var onTailingState: ((String) -> Void)?
+    private let yadea = YadeaOutput()
+    var onYadeaState: ((String) -> Void)?
     private let zxmoto = ZxMotoOutput()
     var onZxMotoState: ((String) -> Void)?
     private lazy var carLink = CarLinkRelay(queue: queue)
@@ -98,6 +100,7 @@ final class NativeReceiver {
             self.ninebot.setBMSOverlay(image, configuration: configuration)
             self.zeeho.setBMSOverlay(image, configuration: configuration)
             self.zeeho62.setBMSOverlay(image, configuration: configuration)
+            self.yadea.setBMSOverlay(image, configuration: configuration)
         }
     }
 
@@ -204,6 +207,17 @@ final class NativeReceiver {
                     model: "iPhone", systemVersion: ProcessInfo.processInfo.operatingSystemVersionString,
                     width: configuration.width, height: configuration.height, rotation: 1)
                 self.tailing.start(localAddress: configuration.address, targetAddress: target, phone: phone)
+            }
+            if let configuredTarget = configuration.yadeaAddress {
+                let trimmed = configuredTarget.trimmingCharacters(in: .whitespacesAndNewlines)
+                let target = trimmed.isEmpty
+                    ? (PxcConnection.gateway(for: configuration.address) ?? YadeaProtocol.defaultAddress)
+                    : trimmed
+                self.yadea.start(localAddress: configuration.address, targetAddress: target,
+                    controlPort: configuration.yadeaControlPort, videoPort: configuration.yadeaVideoPort,
+                    onState: { [weak self] in self?.onYadeaState?($0) },
+                    onLog: { [weak self] in self?.log($0) },
+                    requestKeyframe: { [weak self] in self?.requestKeyFrame(reason: CWL("雅迪解码恢复")) })
             }
             if let target = configuration.zxmotoAddress, !target.isEmpty {
                 self.zxmoto.start(localAddress: configuration.address, targetAddress: target,
@@ -423,6 +437,7 @@ final class NativeReceiver {
         cfmoto5.stop()
         cfmoto62.stop()
         tailing.stop()
+        yadea.stop()
         zxmoto.stop()
         carLink.stop()
         #if DEBUG
@@ -531,6 +546,7 @@ final class NativeReceiver {
                         output.append(data, codec: codec, keyframe: keyframe)
                     }
                     if configuration.tailingAddress != nil { self.tailing.append(data, codec: codec) }
+                    if configuration.yadeaAddress != nil { self.yadea.append(data, codec: codec, keyframe: keyframe) }
                     if configuration.zxmotoAddress != nil { self.zxmoto.append(data, codec: codec, keyframe: keyframe) }
                     if configuration.carLifeEnabled { self.carLife.append(data, codec: codec) }
                     if configuration.carLinkRelayAddress != nil { self.carLink.append(data, codec: codec) }

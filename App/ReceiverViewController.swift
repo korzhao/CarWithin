@@ -284,6 +284,15 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private func updateTailingStatus(_ message: String) {
         tailingStatus.text = message; tailingCardStatus.text = message
     }
+    private let yadeaCard = UIStackView()
+    private let yadeaCardStatus = UILabel()
+    private let yadeaAddressField = UITextField()
+    private let yadeaControlPortField = UITextField()
+    private let yadeaVideoPortField = UITextField()
+    private let yadeaStatus = StatusLabel()
+    private func updateYadeaStatus(_ message: String) {
+        yadeaStatus.text = message; yadeaCardStatus.text = message
+    }
     private let zxmotoAddressField = UITextField()
     private let zxmotoPortField = UITextField()
     private let zxmotoStatus = StatusLabel()
@@ -317,9 +326,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private let headUnitOutput = ChoiceMenu(items: HeadUnitOutput.menuOrder.map(\.title))
     private enum HeadUnitOutput: Int {
         // Persisted in headUnitOutputV2. Append new modes after existing values.
-        case browser, carLife, airPlay, tailing, ninebot, zeeho, ninebotSeven, ninebot43, zeehoSEPlus, zeehoAE2, cfmoto5, cfmoto62, cfmoto700MT, cfmoto800MT, cfmoto675SRR, benelliTRK, vogeDS800X, zontes368E, zontes368G, zontes703RR, qjSRT550, kove625X, moriniXCape1200, kove450Rally, kove800X, shouqu, zeehoAE4i, koveInstrument, zxmoto25, zxmoto26, ns150la, sundiroNS125LA
+        case browser, carLife, airPlay, tailing, ninebot, zeeho, ninebotSeven, ninebot43, zeehoSEPlus, zeehoAE2, cfmoto5, cfmoto62, cfmoto700MT, cfmoto800MT, cfmoto675SRR, benelliTRK, vogeDS800X, zontes368E, zontes368G, zontes703RR, qjSRT550, kove625X, moriniXCape1200, kove450Rally, kove800X, shouqu, zeehoAE4i, koveInstrument, zxmoto25, zxmoto26, ns150la, sundiroNS125LA, yadea
         // Display order is independent of the persisted raw values above.
-        static let menuOrder: [Self] = [.browser, .carLife, .airPlay, .ninebot43, .ninebot, .ninebotSeven, .tailing, .zeeho, .zeehoSEPlus, .zeehoAE2, .zeehoAE4i, .cfmoto5, .cfmoto62, .cfmoto700MT, .cfmoto800MT, .cfmoto675SRR, .shouqu, .ns150la, .sundiroNS125LA, .zxmoto25, .zxmoto26, .benelliTRK, .vogeDS800X, .zontes368E, .zontes368G, .zontes703RR, .qjSRT550, .kove625X, .koveInstrument, .moriniXCape1200, .kove450Rally, .kove800X]
+        static let menuOrder: [Self] = [.browser, .carLife, .airPlay, .ninebot43, .ninebot, .ninebotSeven, .tailing, .yadea, .zeeho, .zeehoSEPlus, .zeehoAE2, .zeehoAE4i, .cfmoto5, .cfmoto62, .cfmoto700MT, .cfmoto800MT, .cfmoto675SRR, .shouqu, .ns150la, .sundiroNS125LA, .zxmoto25, .zxmoto26, .benelliTRK, .vogeDS800X, .zontes368E, .zontes368G, .zontes703RR, .qjSRT550, .kove625X, .koveInstrument, .moriniXCape1200, .kove450Rally, .kove800X]
         var menuIndex: Int { Self.menuOrder.firstIndex(of: self)! }
         var isZXMoto: Bool { self == .zxmoto25 || self == .zxmoto26 }
         var zxmotoPresetAddress: String? {
@@ -338,6 +347,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             case .ninebot: return CWL("九号 5 寸")
             case .ninebotSeven: return CWL("九号 7 寸")
             case .tailing: return CWL("台铃 4.3 寸")
+            case .yadea: return CWL("雅迪 5/6/7 寸")
             case .zxmoto25: return "张雪 500RR（25）"
             case .zxmoto26: return "张雪 500RR（26）"
             case .zeehoAE4i: return CWL("极核 AE4i Pro+ 6.2 寸")
@@ -389,7 +399,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             }
         }
         var cfmoto: Bool { self == .cfmoto5 || self == .cfmoto62 }
-        var usesInstrumentWiFi: Bool { motorcycleProfile != nil || cfmoto || self == .tailing || isZXMoto || zeehoProfile != nil || ninebotMode != nil }
+        var usesInstrumentWiFi: Bool { motorcycleProfile != nil || cfmoto || self == .tailing || self == .yadea || isZXMoto || zeehoProfile != nil || ninebotMode != nil }
     }
     private var airPlayStreamID: UUID?
     private var airPlayStreamURL: URL?
@@ -715,6 +725,16 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         tailingCard.addArrangedSubview(tailingSettings)
         stack.addArrangedSubview(tailingCard)
 
+        configureConnectionCard(yadeaCard, title: CWL("雅迪仪表连接"), symbol: "scooter", color: .systemOrange,
+            instructions: CWL("在系统 WLAN 加入雅迪仪表热点（YD…ICM），打开仪表投屏后再启动本机 CarPlay。画面自动按仪表协商尺寸输出，操作在 iPhone 上完成。"),
+            status: yadeaCardStatus)
+        let yadeaSettings = UIButton(type: .system)
+        yadeaSettings.configuration = .tinted()
+        yadeaSettings.configuration?.title = CWL("连接设置")
+        yadeaSettings.addAction(UIAction { [weak self] _ in self?.revealSettings(output: true) }, for: .touchUpInside)
+        yadeaCard.addArrangedSubview(yadeaSettings)
+        stack.addArrangedSubview(yadeaCard)
+
         configureConnectionCard(airPlayCard, title: CWL("AirPlay 连接"), symbol: "airplayvideo", color: .systemBlue,
             instructions: CWL("接收设备与 iPhone 连同一 Wi-Fi。启动 CarPlay 后，可在这里选择设备。"),
             status: airPlayCardStatus)
@@ -863,6 +883,10 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         receiver.onTailingState = { [weak self] message in
             guard let self, self.running, self.outputMode == .tailing else { return }
             self.updateTailingStatus(message)
+        }
+        receiver.onYadeaState = { [weak self] message in
+            guard let self, self.running, self.outputMode == .yadea else { return }
+            self.updateYadeaStatus(message)
         }
         receiver.onZxMotoState = { [weak self] message in
             guard let self, self.running, self.outputMode.isZXMoto else { return }
@@ -1080,6 +1104,10 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             let icon = ReceiverConfiguration.iconSizes[max(0, iconSizeControl.selectedSegmentIndex)].widthMM
             return DisplayPlan(width: 960, height: 544, fps: 30, codec: .h264, iconWidthMM: icon)
         }
+        if outputMode == .yadea {
+            let icon = ReceiverConfiguration.iconSizes[max(0, iconSizeControl.selectedSegmentIndex)].widthMM
+            return DisplayPlan(width: 1024, height: 600, fps: 30, codec: .h264, iconWidthMM: icon)
+        }
         let cap = selectedResolution()
         let portrait = UIDevice.current.userInterfaceIdiom == .pad && orientationControl.selectedSegmentIndex == 1
         var width = portrait ? cap.height : cap.width, height = portrait ? cap.width : cap.height
@@ -1139,7 +1167,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             let size = profile == .zeehoSEPlus ? selectedZeehoCanvas.size : profile.preferredSize
             antBMS.aspectRatio = CGFloat(size.width) / CGFloat(size.height)
         } else {
-            antBMS.aspectRatio = outputMode == .ninebotSeven ? 1024 / 600 : outputMode == .ninebot43 ? 480 / 272 : 848 / 480
+            antBMS.aspectRatio = outputMode == .ninebotSeven || outputMode == .yadea ? 1024 / 600 : outputMode == .ninebot43 ? 480 / 272 : 848 / 480
         }
         guard videoHeight != nil else { return }
         let plan = running ? (liveDisplay ?? planDisplay(for: targetScreen)) : planDisplay(for: targetScreen)
@@ -1328,6 +1356,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         }
         tailingCard.isHidden = !showsLocalOutput || outputMode != .tailing
         if !running { updateTailingStatus(CWL("等待启动 CarPlay · 仪表 IP：{1}", [String(describing: tailingAddressField.text ?? "192.168.1.1")])) }
+        yadeaCard.isHidden = !showsLocalOutput || outputMode != .yadea
+        if !running {
+            let ip = yadeaAddressField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            updateYadeaStatus(CWL("等待启动 CarPlay · 仪表 IP：{1}", [ip.isEmpty ? CWL("自动取网关") : ip]))
+        }
         carLifeCard.isHidden = !showsLocalOutput || outputMode != .carLife
         airPlayCard.isHidden = !showsLocalOutput || outputMode != .airPlay
         browserCard.isHidden = outputMode != .browser || !videoOutputSwitch.isOn
@@ -1422,6 +1455,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         if outputMode == .tailing {
             config.tailingAddress = (tailingAddressField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
 
+        }
+        if outputMode == .yadea {
+            config.yadeaAddress = (yadeaAddressField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            config.yadeaControlPort = UInt16((yadeaControlPortField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0
+            config.yadeaVideoPort = UInt16((yadeaVideoPortField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0
         }
         if outputMode.isZXMoto {
             let address = (zxmotoAddressField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -2186,6 +2224,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         ninebot43AddressField.isEnabled = value
         refreshNinebotQuickRePairButton()
         tailingAddressField.isEnabled = value
+        yadeaAddressField.isEnabled = value
+        yadeaControlPortField.isEnabled = value
+        yadeaVideoPortField.isEnabled = value
         ninebotVehicleAutoWakeSwitch.isEnabled = value
         zxmotoAddressField.isEnabled = value
         zxmotoPortField.isEnabled = value
@@ -2386,6 +2427,7 @@ extension ReceiverViewController {
         let brands: [(String, [HeadUnitOutput])] = [
             (CWL("九号"), [.ninebot43, .ninebot, .ninebotSeven]),
             (CWL("台铃"), [.tailing]),
+            (CWL("雅迪"), [.yadea]),
             (CWL("极核"), [.zeeho, .zeehoSEPlus, .zeehoAE2, .zeehoAE4i]),
             (CWL("春风"), [.cfmoto5, .cfmoto62, .cfmoto700MT, .cfmoto800MT, .cfmoto675SRR]),
             (CWL("首驱"), [.shouqu]),
@@ -2499,6 +2541,15 @@ extension ReceiverViewController {
         tailingAddressField.text = defaults.string(forKey: "tailingAddress") ?? "192.168.1.1"
         tailingAddressField.keyboardType = .decimalPad
         tailingAddressField.addTarget(self, action: #selector(saveHeadUnitOutput), for: .editingDidEnd)
+        yadeaAddressField.text = defaults.string(forKey: "yadeaAddress") ?? YadeaProtocol.defaultAddress
+        yadeaAddressField.keyboardType = .decimalPad
+        yadeaAddressField.addTarget(self, action: #selector(saveHeadUnitOutput), for: .editingDidEnd)
+        yadeaControlPortField.text = defaults.string(forKey: "yadeaControlPort") ?? String(YadeaProtocol.controlPort)
+        yadeaControlPortField.keyboardType = .numberPad
+        yadeaControlPortField.addTarget(self, action: #selector(saveHeadUnitOutput), for: .editingDidEnd)
+        yadeaVideoPortField.text = defaults.string(forKey: "yadeaVideoPort") ?? String(YadeaProtocol.videoPort)
+        yadeaVideoPortField.keyboardType = .numberPad
+        yadeaVideoPortField.addTarget(self, action: #selector(saveHeadUnitOutput), for: .editingDidEnd)
         defaults.register(defaults: [Self.ninebotVehicleAutoWakeKey: true])
         ninebotVehicleAutoWakeSwitch.isOn = defaults.bool(forKey: Self.ninebotVehicleAutoWakeKey)
         ninebotVehicleAutoWakeSwitch.addTarget(self, action: #selector(ninebotVehicleAutoWakeChanged), for: .valueChanged)
@@ -2531,7 +2582,7 @@ extension ReceiverViewController {
         }
         nameField.addTarget(self, action: #selector(receiverNameChanged), for: .editingDidEnd)
         channelField.keyboardType = .numberPad
-        [nameField, ipField, ssidField, passwordField, channelField, carLifeAddressField, tailingAddressField, zxmotoAddressField, zxmotoPortField, ninebotAddressField, ninebot43AddressField, zeehoAddressField, zeehoSEPlusAddressField, cfmotoAddressField, motorcycleAddressField, eryaVideoPortField, eryaControlPortField, videoOutputPortField, secureVideoOutputPortField, httpsDomainField, httpsTokenField].forEach {
+        [nameField, ipField, ssidField, passwordField, channelField, carLifeAddressField, tailingAddressField, yadeaAddressField, yadeaControlPortField, yadeaVideoPortField, zxmotoAddressField, zxmotoPortField, ninebotAddressField, ninebot43AddressField, zeehoAddressField, zeehoSEPlusAddressField, cfmotoAddressField, motorcycleAddressField, eryaVideoPortField, eryaControlPortField, videoOutputPortField, secureVideoOutputPortField, httpsDomainField, httpsTokenField].forEach {
             $0.returnKeyType = .done
             $0.addTarget($0, action: #selector(UIResponder.resignFirstResponder), for: .editingDidEndOnExit)
             if $0.inputAccessoryView == nil {
@@ -2555,6 +2606,9 @@ extension ReceiverViewController {
         UserDefaults.standard.set(ninebotAddressField.text ?? "", forKey: "ninebotAddress")
         UserDefaults.standard.set(ninebot43AddressField.text ?? "", forKey: "ninebot43Address")
         UserDefaults.standard.set(tailingAddressField.text ?? "", forKey: "tailingAddress")
+        UserDefaults.standard.set(yadeaAddressField.text ?? "", forKey: "yadeaAddress")
+        UserDefaults.standard.set(yadeaControlPortField.text ?? "", forKey: "yadeaControlPort")
+        UserDefaults.standard.set(yadeaVideoPortField.text ?? "", forKey: "yadeaVideoPort")
         refreshVideoOutputSummary()
     }
     @objc private func zeehoFrameRateChanged() {
@@ -3004,7 +3058,7 @@ extension ReceiverViewController {
                 SettingsSection("CarPlay", [
                     .page(CWL("画面"), icon: ("rectangle.on.rectangle", .systemGreen), detail: { [unowned self] in
                         if self.outputMode.isZXMoto { return "800×400 · H.264 · 30 FPS" }
-                        if self.outputMode.zeehoProfile.map({ $0 != .zeeho62 }) == true || (self.outputMode.motorcycleProfile != nil && self.outputMode.motorcycleProfile?.transport != .thinkerRide) { return "跟随仪表上报尺寸" }
+                        if self.outputMode == .yadea || self.outputMode.zeehoProfile.map({ $0 != .zeeho62 }) == true || (self.outputMode.motorcycleProfile != nil && self.outputMode.motorcycleProfile?.transport != .thinkerRide) { return "跟随仪表上报尺寸" }
                         return self.outputMode.usesInstrumentWiFi ? CWL("仪表固定尺寸") : self.followsCarScreen ? CWL("跟随车机") : self.resolutionControl.selectedTitle.components(separatedBy: "（").first
                     }) { [unowned self] in self.displayPage() },
                     .control(CWL("CarPlay 外观"), icon: ("circle.lefthalf.filled", .systemBlue), appearanceControl),
@@ -3087,6 +3141,16 @@ extension ReceiverViewController {
                     SettingsSection(CWL("台铃 4.3 寸"), footer: CWL("选择台铃输出时自动使用匹配的画面参数；切回其他输出后恢复原设置。"), [
                         .info(CWL("仪表画面"), CWL("480×272 · JPEG · 最高 20 FPS")),
                         .info(CWL("本机 CarPlay"), "960×544 · H.264 · 30 FPS")
+                    ]),
+                    viewAreaSection(),
+                    SettingsSection(CWL("图标"), [.control(CWL("CarPlay 图标大小"), icon: ("square.grid.2x2.fill", .systemPurple), iconSizeControl)])
+                ]
+            }
+            if outputMode == .yadea {
+                return [
+                    SettingsSection(CWL("雅迪 5/6/7 寸"), footer: CWL("连接雅迪仪表时会自动协商分辨率与帧率（回退 800×480 @ 10 FPS），支持锁屏继续更新与 BMS 电池卡片叠加。"), [
+                        .info(CWL("仪表画面"), CWL("跟随仪表协商 · JPEG · UDP 8889")),
+                        .info(CWL("本机 CarPlay"), "1024×600 · H.264 · 30 FPS")
                     ]),
                     viewAreaSection(),
                     SettingsSection(CWL("图标"), [.control(CWL("CarPlay 图标大小"), icon: ("square.grid.2x2.fill", .systemPurple), iconSizeControl)])
@@ -3471,6 +3535,7 @@ extension ReceiverViewController {
             case .carLife: return carLifeOutputSections()
             case .airPlay: return airPlayOutputSections()
             case .tailing: return tailingOutputSections()
+            case .yadea: return yadeaOutputSections()
             case .zxmoto25, .zxmoto26:
                 return [SettingsSection(outputMode.title,
                     footer: CWL("25款500RR 预设 192.168.13.1，26款500RR 预设 192.168.21.1，可手动修改。"), [
@@ -3583,6 +3648,7 @@ extension ReceiverViewController {
         if configuration.cfmotoProfile != nil { updateCfmotoStatus("正在推流到春风仪表…") }
         if configuration.ninebotAddress != nil { updateNinebotStatus(CWL("正在连接九号仪表…")) }
         if configuration.tailingAddress != nil { updateTailingStatus(CWL("正在连接台铃仪表…")) }
+        if configuration.yadeaAddress != nil { updateYadeaStatus(CWL("正在连接雅迪仪表…")) }
         if configuration.zxmotoAddress != nil { updateZxMotoStatus(CWL("正在连接 ZxMoto 仪表…")) }
         if configuration.carLifeEnabled {
             updateCarLifeStatus(CWL("正在等待车机连接…"))
@@ -3721,6 +3787,101 @@ extension ReceiverViewController {
             ]),
             SettingsSection(footer: CWL("仪表输出固定为 480×272、JPEG，最高 20 FPS。本机 CarPlay 使用 H.264、960×544、30 FPS。声音由 iPhone／蓝牙输出；仪表不回传触控。"), [.note(tailingStatus)])
         ]
+    }
+
+    private func yadeaOutputSections() -> [SettingsSection] {
+        var rows: [SettingsRow] = [
+            .field(CWL("仪表 IP 地址"), yadeaAddressField, placeholder: YadeaProtocol.defaultAddress),
+            .field(CWL("控制 TCP 端口"), yadeaControlPortField, placeholder: String(YadeaProtocol.controlPort)),
+            .field(CWL("画面 UDP 端口"), yadeaVideoPortField, placeholder: String(YadeaProtocol.videoPort)),
+            .note(yadeaStatus)
+        ]
+        if !running && !waitingForNetwork {
+            rows.append(.action(CWL("推算雅迪热点与密码"), icon: ("key.fill", .systemOrange)) { [unowned self] in
+                self.presentYadeaCredentialCalculator()
+            })
+        }
+        return [
+            SettingsSection(CWL("雅迪 5/6/7 寸"), footer: CWL("参考最低仪表固件：5 寸 ≥ 1.44、6 寸 ≥ 1.28、7 寸 ≥ 1.94。iOS 不支持 Wi-Fi Direct，请在系统「设置 → 无线局域网」手动加入仪表 AP 热点（YD…ICM），并在「Wi-Fi 与网络」保存同一热点名称与密码后启动 CarPlay。IP 留空时自动尝试同网段 .1（默认 192.168.7.1）。"), rows),
+            SettingsSection(CWL("使用说明"), [
+                .guide(CWL("热点与端口"), icon: ("wifi", .systemOrange),
+                       CWL("雅迪仪表使用 TCP 8888 控制握手与 1 Hz 心跳、UDP 8889 分片传输 JPEG 画面（单帧上限 80 KiB），分辨率和帧率由仪表自动协商。声音沿用 iPhone 或车辆蓝牙媒体音频，操作在 iPhone 上完成。")),
+                .guide(CWL("如何获取热点密码"), icon: ("info.circle", .systemBlue),
+                       CWL("如果不知道 YD…ICM 热点的密码，可点上方「推算雅迪热点与密码」，输入车辆蓝牙 MAC 地址（如 AA:01:02:03:04:05）即可自动算出热点名称与 Yadea@… 密码并一键保存为 Wi-Fi 预设。"))
+            ])
+        ]
+    }
+
+    private func presentYadeaCredentialCalculator() {
+        let alert = UIAlertController(
+            title: CWL("推算雅迪热点与密码"),
+            message: CWL("输入车辆蓝牙 MAC 地址（6 段十六进制，例如 AA:01:02:03:04:05）；或留空蓝牙 MAC，填写热点名称（YD…ICM）与热点 BSSID。"),
+            preferredStyle: .alert
+        )
+        alert.addTextField { field in
+            field.placeholder = CWL("车辆蓝牙 MAC（例如 AA:01:02:03:04:05）")
+            field.autocapitalizationType = .allCharacters
+            field.autocorrectionType = .no
+        }
+        alert.addTextField { field in
+            field.placeholder = CWL("可选：热点名称（YD…ICM）")
+            field.autocapitalizationType = .allCharacters
+            field.autocorrectionType = .no
+        }
+        alert.addTextField { field in
+            field.placeholder = CWL("可选：热点 BSSID（例如 AA:BB:CC:DD:EE:FF）")
+            field.autocapitalizationType = .allCharacters
+            field.autocorrectionType = .no
+        }
+        alert.addAction(UIAlertAction(title: CWL("取消"), style: .cancel))
+        alert.addAction(UIAlertAction(title: CWL("计算"), style: .default) { [weak self] _ in
+            guard let self else { return }
+            let bleMAC = (alert.textFields?[0].text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let ssidInput = (alert.textFields?[1].text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let bssidInput = (alert.textFields?[2].text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+
+            let ssid: String
+            let password: String
+            if !bleMAC.isEmpty {
+                guard let profile = YadeaProtocol.profileFromBLEMAC(bleMAC) else {
+                    self.alert(CWL("格式不正确"), CWL("蓝牙 MAC 需要 6 段十六进制，例如 AA:01:02:03:04:05。"))
+                    return
+                }
+                ssid = profile.ssid
+                password = profile.password
+            } else if !ssidInput.isEmpty && !bssidInput.isEmpty {
+                ssid = ssidInput
+                password = YadeaProtocol.passwordFromAP(ssid: ssidInput, bssid: bssidInput)
+            } else {
+                self.alert(CWL("缺少输入"), CWL("请填写车辆蓝牙 MAC，或者同时填写热点名称与 BSSID。"))
+                return
+            }
+
+            let result = UIAlertController(
+                title: CWL("雅迪热点信息"),
+                message: CWL("热点名称（SSID）：{1}\n热点密码：{2}\n默认仪表 IP：{3}", [ssid, password, YadeaProtocol.defaultAddress]),
+                preferredStyle: .alert
+            )
+            result.addAction(UIAlertAction(title: CWL("复制密码"), style: .default) { _ in
+                UIPasteboard.general.string = password
+            })
+            result.addAction(UIAlertAction(title: CWL("复制密码并保存为 Wi-Fi 预设"), style: .default) { [weak self] _ in
+                guard let self else { return }
+                UIPasteboard.general.string = password
+                do {
+                    try WiFiCredentials.save(password, for: ssid)
+                    WiFiPresetStore.upsert(ssid: ssid, channel: 36, isOpen: false)
+                    self.applyWiFiPreset(WiFiPreset(ssid: ssid, channel: 36, isOpen: false))
+                    self.updateYadeaStatus(CWL("已保存 Wi-Fi 预设“{1}”，密码已复制", [ssid]))
+                    self.reloadVisibleSettings()
+                } catch {
+                    self.alert(CWL("保存失败"), error.localizedDescription)
+                }
+            })
+            result.addAction(UIAlertAction(title: CWL("关闭"), style: .cancel))
+            (self.settingsNavigation?.topViewController ?? self).present(result, animated: true)
+        })
+        (settingsNavigation?.topViewController ?? self).present(alert, animated: true)
     }
 
     private func carLifeOutputSections() -> [SettingsSection] {

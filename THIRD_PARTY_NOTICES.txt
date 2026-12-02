@@ -148,3 +148,16 @@ BSD-2-Clause; unmodified vendor files under Sources/CTDSCarKitCrypto/Vendor/micr
 Only secp256k1 is enabled through a separate wrapper with platform secure random.
 License preserved in that directory and bundled App/DL-BMS-LICENSE.txt.
 https://github.com/kmackay/micro-ecc
+
+Yadea 5/6/7-inch TFT instrument projection (experimental)
+---------------------------------------------------------
+Wire framing, control handshake (TCP 8888), fragmented JPEG datagrams (UDP 8889)
+and AP credential derivation (YD...ICM / Yadea@...) adapt HyperCar's Yadea
+implementation (YadeaWire.kt, YadeaTransport.kt, YadeaAp.kt):
+https://github.com/fw867/hypercar
+https://github.com/ghhccghk/hypercar
+Upstream is licensed GPL-3.0 (full text preserved in LICENSES/GPL-3.0.txt).
+App/YadeaProtocol.swift, App/YadeaConnection.swift and App/YadeaOutput.swift are
+a native Swift implementation under GPL-3.0-or-later, combined into CarWithin
+under AGPL-3.0-only per GPLv3 section 13. Real-vehicle iOS verification is still
+pending for each Yadea dashboard model and firmware version.
