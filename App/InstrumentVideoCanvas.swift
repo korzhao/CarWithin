@@ -2,8 +2,9 @@ import CoreImage
 import CoreVideo
 import Foundation
 import ImageIO
+import VideoToolbox
 
-/// Shared canvas for Ninebot JPEG, Yadea JPEG, and Ninebot/ZEEHO H.264 outputs. Used only on the output queue.
+/// Shared canvas for Ninebot JPEG, Yadea JPEG, and Ninebot/ZEEHO H.264 outputs. Used only on the owning output queue/thread.
 final class InstrumentVideoCanvas {
     private var bmsOverlay: CIImage?
     private var bmsConfiguration = ANTBMSCardConfiguration()
@@ -11,11 +12,15 @@ final class InstrumentVideoCanvas {
     private lazy var compositor = CIContext(options: [.useSoftwareRenderer: true, .cacheIntermediates: false])
     private var cachedJPEG: Data?
     private var cachedBounds: CGRect?
+    private var adaptiveQualityIndex = 0
+    private var lowByteStreak = 0
 
     func setBMSOverlay(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {
         bmsOverlay = image.map { CIImage(cgImage: $0) }
         bmsConfiguration = configuration
         cachedJPEG = nil
+        adaptiveQualityIndex = 0
+        lowByteStreak = 0
     }
 
     func jpeg(_ image: CVPixelBuffer, in bounds: CGRect, refresh: Bool) -> Data? {
@@ -35,25 +40,57 @@ final class InstrumentVideoCanvas {
         if !refresh, let cachedJPEG, cachedBounds == bounds, cachedJPEG.count <= byteLimit {
             return cachedJPEG
         }
-        let encoded: Data? = autoreleasepool {
-            let canvas = fittedCanvas(image, in: bounds)
-            guard let cgImage = compositor.createCGImage(canvas, from: bounds, format: .RGBA8,
-                                                         colorSpace: colorSpace, deferred: false) else {
-                return nil
-            }
-            for quality in qualities {
-                if let data = Self.encodeJPEG(cgImage, quality: quality),
+        guard !qualities.isEmpty else { return nil }
+        if cachedBounds != bounds {
+            adaptiveQualityIndex = 0
+            lowByteStreak = 0
+        }
+        var startIndex = min(adaptiveQualityIndex, qualities.count - 1)
+        if startIndex > 0, lowByteStreak >= 8 {
+            startIndex -= 1
+            lowByteStreak = 0
+        }
+        let result: (data: Data, qualityIndex: Int)? = autoreleasepool {
+            guard let cgImage = renderCGImage(image, in: bounds) else { return nil }
+            for index in startIndex..<qualities.count {
+                if let data = Self.encodeJPEG(cgImage, quality: qualities[index]),
                    !data.isEmpty, data.count <= byteLimit {
-                    return data
+                    return (data, index)
                 }
             }
             return nil
         }
-        if let encoded {
-            cachedJPEG = encoded
+        if let result {
+            cachedJPEG = result.data
             cachedBounds = bounds
+            adaptiveQualityIndex = result.qualityIndex
+            if result.qualityIndex > 0, result.data.count <= (byteLimit * 72) / 100 {
+                lowByteStreak += 1
+            } else {
+                lowByteStreak = 0
+            }
+            return result.data
         }
-        return encoded
+        return nil
+    }
+
+    /// Fast path: when source matches destination 1:1 with no BMS overlay, convert the CVPixelBuffer
+    /// directly to a CGImage and skip Core Image software scaling completely.
+    private func renderCGImage(_ image: CVPixelBuffer, in bounds: CGRect) -> CGImage? {
+        let targetWidth = Int(bounds.width.rounded())
+        let targetHeight = Int(bounds.height.rounded())
+        if bmsOverlay == nil,
+           CVPixelBufferGetWidth(image) == targetWidth,
+           CVPixelBufferGetHeight(image) == targetHeight {
+            var direct: CGImage?
+            if VTCreateCGImageFromCVPixelBuffer(image, options: nil, imageOut: &direct) == noErr,
+               let direct {
+                return direct
+            }
+        }
+        let canvas = fittedCanvas(image, in: bounds)
+        return compositor.createCGImage(canvas, from: bounds, format: .RGBA8,
+                                        colorSpace: colorSpace, deferred: false)
     }
 
     private static func encodeJPEG(_ image: CGImage, quality: CGFloat) -> Data? {

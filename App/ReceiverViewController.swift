@@ -286,12 +286,32 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     }
     private let yadeaCard = UIStackView()
     private let yadeaCardStatus = UILabel()
+    private let yadeaRetryButton = UIButton(type: .system)
     private let yadeaAddressField = UITextField()
     private let yadeaControlPortField = UITextField()
     private let yadeaVideoPortField = UITextField()
+    private let yadeaPausePreviewSwitch = UISwitch()
+    private let yadeaAutoStartSwitch = UISwitch()
     private let yadeaStatus = StatusLabel()
     private func updateYadeaStatus(_ message: String) {
         yadeaStatus.text = message; yadeaCardStatus.text = message
+    }
+    private func yadeaCarPlaySize() -> (width: Int, height: Int) {
+        let defaults = UserDefaults.standard
+        var width = defaults.integer(forKey: "yadeaNegotiatedWidth")
+        var height = defaults.integer(forKey: "yadeaNegotiatedHeight")
+        if !(320...4096).contains(width) || !(160...2160).contains(height) {
+            width = YadeaDisplay.fallback.width
+            height = YadeaDisplay.fallback.height
+        }
+        // CarPlay requires at least 320 px per side; double small instrument sizes.
+        if width < 320 || height < 320 {
+            width *= 2
+            height *= 2
+        }
+        width = min(1920, max(320, width / 2 * 2))
+        height = min(1080, max(320, height / 2 * 2))
+        return (width, height)
     }
     private let zxmotoAddressField = UITextField()
     private let zxmotoPortField = UITextField()
@@ -433,7 +453,10 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         return HeadUnitOutput.menuOrder.indices.contains(index) ? HeadUnitOutput.menuOrder[index] : .browser
     }
     /// 仪表自己出画面时，本机预览只是额外负担：离开 App 后暂停解码，也不再开画中画。
-    private var pausesLocalPreviewWhenInactive: Bool { outputMode == .zeehoSEPlus || outputMode == .zeehoAE4i }
+    private var pausesLocalPreviewWhenInactive: Bool {
+        outputMode == .zeehoSEPlus || outputMode == .zeehoAE4i
+            || (outputMode == .yadea && yadeaPausePreviewSwitch.isOn && keepAliveSwitch.isOn)
+    }
     /// NS125LA 实车上，关闭音频能力时 iPhone 没有请求视频流。
     private var audioRequiredForInstrument: Bool { outputMode == .sundiroNS125LA }
     private let carLifeAddressField = UITextField()
@@ -728,6 +751,16 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         configureConnectionCard(yadeaCard, title: CWL("雅迪仪表连接"), symbol: "scooter", color: .systemOrange,
             instructions: CWL("在系统 WLAN 加入雅迪仪表热点（YD…ICM），打开仪表投屏后再启动本机 CarPlay。画面自动按仪表协商尺寸输出，操作在 iPhone 上完成。"),
             status: yadeaCardStatus)
+        yadeaRetryButton.configuration = .tinted()
+        yadeaRetryButton.configuration?.title = CWL("立即重连仪表")
+        yadeaRetryButton.configuration?.image = UIImage(systemName: "arrow.clockwise")
+        yadeaRetryButton.configuration?.imagePadding = 6
+        yadeaRetryButton.addAction(UIAction { [weak self] _ in
+            guard let self, self.running, self.outputMode == .yadea else { return }
+            self.receiver.retryYadea()
+        }, for: .touchUpInside)
+        yadeaRetryButton.isHidden = true
+        yadeaCard.addArrangedSubview(yadeaRetryButton)
         let yadeaSettings = UIButton(type: .system)
         yadeaSettings.configuration = .tinted()
         yadeaSettings.configuration?.title = CWL("连接设置")
@@ -887,6 +920,21 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         receiver.onYadeaState = { [weak self] message in
             guard let self, self.running, self.outputMode == .yadea else { return }
             self.updateYadeaStatus(message)
+        }
+        receiver.onYadeaDisplay = { [weak self] display in
+            guard let self, display.negotiated else { return }
+            let defaults = UserDefaults.standard
+            let oldW = defaults.integer(forKey: "yadeaNegotiatedWidth")
+            let oldH = defaults.integer(forKey: "yadeaNegotiatedHeight")
+            if oldW != display.width || oldH != display.height {
+                defaults.set(display.width, forKey: "yadeaNegotiatedWidth")
+                defaults.set(display.height, forKey: "yadeaNegotiatedHeight")
+                let expected = self.yadeaCarPlaySize()
+                if let live = self.liveDisplay, (live.width != expected.width || live.height != expected.height) {
+                    self.log(CWL("已记住雅迪仪表分辨率 {1}×{2}，下次启动将自动 1:1 匹配", [String(display.width), String(display.height)]))
+                }
+                self.reloadVisibleSettings()
+            }
         }
         receiver.onZxMotoState = { [weak self] message in
             guard let self, self.running, self.outputMode.isZXMoto else { return }
@@ -1110,7 +1158,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         }
         if outputMode == .yadea {
             let icon = ReceiverConfiguration.iconSizes[max(0, iconSizeControl.selectedSegmentIndex)].widthMM
-            return DisplayPlan(width: 1024, height: 600, fps: 30, codec: .h264, iconWidthMM: icon)
+            let size = yadeaCarPlaySize()
+            return DisplayPlan(width: size.width, height: size.height, fps: 30, codec: .h264, iconWidthMM: icon)
         }
         let cap = selectedResolution()
         let portrait = UIDevice.current.userInterfaceIdiom == .pad && orientationControl.selectedSegmentIndex == 1
@@ -1170,8 +1219,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         if let profile = outputMode.zeehoProfile {
             let size = profile == .zeehoSEPlus ? selectedZeehoCanvas.size : profile.preferredSize
             antBMS.aspectRatio = CGFloat(size.width) / CGFloat(size.height)
+        } else if outputMode == .yadea {
+            let size = yadeaCarPlaySize()
+            antBMS.aspectRatio = CGFloat(size.width) / CGFloat(size.height)
         } else {
-            antBMS.aspectRatio = outputMode == .ninebotSeven || outputMode == .yadea ? 1024 / 600 : outputMode == .ninebot43 ? 480 / 272 : 848 / 480
+            antBMS.aspectRatio = outputMode == .ninebotSeven ? 1024 / 600 : outputMode == .ninebot43 ? 480 / 272 : 848 / 480
         }
         guard videoHeight != nil else { return }
         let plan = running ? (liveDisplay ?? planDisplay(for: targetScreen)) : planDisplay(for: targetScreen)
@@ -1186,6 +1238,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         UserDefaults.standard.set(keepAliveSwitch.isOn, forKey: "backgroundKeepAlive")
         if !keepAliveSwitch.isOn { keepAlive.stop() }
         else if running, UIApplication.shared.applicationState == .active { keepAlive.start() }
+        updatePictureInPicturePolicy()
     }
     @objc private func appearanceChanged() {
         UserDefaults.standard.set(appearanceControl.selectedSegmentIndex, forKey: "carPlayAppearance")
@@ -1361,9 +1414,15 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         tailingCard.isHidden = !showsLocalOutput || outputMode != .tailing
         if !running { updateTailingStatus(CWL("等待启动 CarPlay · 仪表 IP：{1}", [String(describing: tailingAddressField.text ?? "192.168.1.1")])) }
         yadeaCard.isHidden = !showsLocalOutput || outputMode != .yadea
+        yadeaRetryButton.isHidden = !running || outputMode != .yadea
         if !running {
             let ip = yadeaAddressField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            updateYadeaStatus(CWL("等待启动 CarPlay · 仪表 IP：{1}", [ip.isEmpty ? CWL("自动取网关") : ip]))
+            let target = ip.isEmpty ? CWL("自动取网关") : ip
+            if let local = ReceiverConfiguration.wifiIPv4Address() {
+                updateYadeaStatus(CWL("等待启动 CarPlay · 本机 {1} → 仪表 {2}", [local, target]))
+            } else {
+                updateYadeaStatus(CWL("等待启动 CarPlay · 仪表 IP：{1}", [target]))
+            }
         }
         carLifeCard.isHidden = !showsLocalOutput || outputMode != .carLife
         airPlayCard.isHidden = !showsLocalOutput || outputMode != .airPlay
@@ -2065,6 +2124,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         airPlayPlayer = nil
         airPlayStreamID = nil; airPlayStreamURL = nil
         airPlayRetryButton.isHidden = true
+        yadeaRetryButton.isHidden = true
         updateAirPlayStatus(CWL("等待启动 CarPlay。"))
         updateCarLifeStatus(CWL("等待启动 CarPlay。"))
         running = false
@@ -2110,17 +2170,43 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         startupHintTask = task
         DispatchQueue.main.asyncAfter(deadline: .now() + 5, execute: task)
     }
-    private func instrumentAutoStartEndpoint() -> (local: String, target: String, key: String)? {
-        guard outputMode.cfmoto, let local = ReceiverConfiguration.wifiIPv4Address() else { return nil }
-        let typed = cfmotoAddressField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        guard let target = typed.isEmpty ? PxcConnection.gateway(for: local) : typed else { return nil }
-        return (local, target, "\(outputMode.rawValue):\(local):\(target)")
+    private func instrumentAutoStartEndpoint() -> (local: String, target: String, port: UInt16, isYadea: Bool, key: String)? {
+        guard let local = ReceiverConfiguration.wifiIPv4Address() else { return nil }
+        if outputMode.cfmoto {
+            let typed = cfmotoAddressField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            guard let target = typed.isEmpty ? PxcConnection.gateway(for: local) : typed else { return nil }
+            return (local, target, 10930, false, "\(outputMode.rawValue):\(local):\(target)")
+        }
+        if outputMode == .yadea {
+            let typed = yadeaAddressField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let target = typed.isEmpty ? (PxcConnection.gateway(for: local) ?? YadeaProtocol.defaultAddress) : typed
+            // Only probe when iPhone is actually on the same /24 subnet as the Yadea dashboard
+            // (so home/office Wi-Fi like 192.168.1.x is never probed).
+            guard let localGateway = PxcConnection.gateway(for: local),
+                  let targetGateway = PxcConnection.gateway(for: target),
+                  localGateway == targetGateway else { return nil }
+            if typed.isEmpty, target != YadeaProtocol.defaultAddress { return nil }
+            let port = UInt16((yadeaControlPortField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines))
+                .flatMap({ $0 > 0 ? $0 : nil }) ?? YadeaProtocol.controlPort
+            return (local, target, port, true, "\(outputMode.rawValue):\(local):\(target):\(port)")
+        }
+        return nil
     }
     @objc private func instrumentAutoStartChanged() {
-        UserDefaults.standard.set(instrumentAutoStartSwitch.isOn, forKey: "experimentalInstrumentAutoStart")
+        let enabled = instrumentAutoStartSwitch.isOn
+        yadeaAutoStartSwitch.setOn(enabled, animated: false)
+        UserDefaults.standard.set(enabled, forKey: "experimentalInstrumentAutoStart")
         instrumentAutoStartGeneration = UUID()
         instrumentAutoStartSuppressed = nil
         ensureInstrumentAutoStartTimer()
+    }
+    @objc private func yadeaAutoStartChanged() {
+        instrumentAutoStartSwitch.setOn(yadeaAutoStartSwitch.isOn, animated: false)
+        instrumentAutoStartChanged()
+    }
+    @objc private func yadeaPausePreviewChanged() {
+        UserDefaults.standard.set(yadeaPausePreviewSwitch.isOn, forKey: "yadeaPauseLocalPreviewWhenInactive")
+        updatePictureInPicturePolicy()
     }
     private func ensureInstrumentAutoStartTimer() {
         guard instrumentAutoStartSwitch.isOn, UIApplication.shared.applicationState == .active else {
@@ -2145,7 +2231,14 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         instrumentAutoStartProbing = true
         let generation = instrumentAutoStartGeneration
         DispatchQueue.global(qos: .utility).async { [weak self] in
-            let verified = PxcAutoStartProbe.verify(localIP: endpoint.local, targetIP: endpoint.target)
+            let verified: Bool
+            if endpoint.isYadea {
+                verified = YadeaConnection.probe(local: endpoint.local, target: endpoint.target, tcpPort: endpoint.port, timeout: 0.5)
+                // Give the dashboard TCP server a brief moment to reset its accept loop before connecting.
+                if verified { Thread.sleep(forTimeInterval: 0.25) }
+            } else {
+                verified = PxcAutoStartProbe.verify(localIP: endpoint.local, targetIP: endpoint.target)
+            }
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 self.instrumentAutoStartProbing = false
@@ -2155,7 +2248,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
                       UIApplication.shared.applicationState == .active, self.presentedViewController == nil,
                       self.instrumentAutoStartEndpoint()?.key == endpoint.key else { return }
                 self.instrumentAutoStartSuppressed = endpoint.key
-                self.log("实验自动启动：已核对春风 PXC 探测应答，启动本机 CarPlay")
+                if endpoint.isYadea {
+                    self.log(CWL("自动启动：已检测到雅迪仪表（{1}:{2}），启动本机 CarPlay", [endpoint.target, String(endpoint.port)]))
+                } else {
+                    self.log("实验自动启动：已核对春风 PXC 探测应答，启动本机 CarPlay")
+                }
                 self.toggleReceiver()
             }
         }
@@ -2247,7 +2344,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
                 guard let self, self.running, self.skippedLocalVideo else { return }
                 self.videoSurface.suspendForExternalOutput()
             }
-            log("极核仪表继续输出，手机预览已暂停；启用 BMS 卡片时使用兼容转码")
+            if outputMode == .yadea {
+                log(CWL("雅迪仪表继续输出，手机预览已暂停"))
+            } else {
+                log("极核仪表继续输出，手机预览已暂停；启用 BMS 卡片时使用兼容转码")
+            }
             return
         }
         pictureInPicture.awaitAutomaticStart()
@@ -2280,7 +2381,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     }
 
     private func updatePictureInPicturePolicy() {
-        if outputMode == .zeehoSEPlus {
+        if outputMode == .zeehoSEPlus || (outputMode == .yadea && yadeaPausePreviewSwitch.isOn && keepAliveSwitch.isOn) {
             pictureInPicture.setAutomatic(false)
             return
         }
@@ -2554,6 +2655,10 @@ extension ReceiverViewController {
         yadeaVideoPortField.text = defaults.string(forKey: "yadeaVideoPort") ?? String(YadeaProtocol.videoPort)
         yadeaVideoPortField.keyboardType = .numberPad
         yadeaVideoPortField.addTarget(self, action: #selector(saveHeadUnitOutput), for: .editingDidEnd)
+        yadeaPausePreviewSwitch.isOn = defaults.object(forKey: "yadeaPauseLocalPreviewWhenInactive") as? Bool ?? true
+        yadeaPausePreviewSwitch.addTarget(self, action: #selector(yadeaPausePreviewChanged), for: .valueChanged)
+        yadeaAutoStartSwitch.isOn = instrumentAutoStartSwitch.isOn
+        yadeaAutoStartSwitch.addTarget(self, action: #selector(yadeaAutoStartChanged), for: .valueChanged)
         defaults.register(defaults: [Self.ninebotVehicleAutoWakeKey: true])
         ninebotVehicleAutoWakeSwitch.isOn = defaults.bool(forKey: Self.ninebotVehicleAutoWakeKey)
         ninebotVehicleAutoWakeSwitch.addTarget(self, action: #selector(ninebotVehicleAutoWakeChanged), for: .valueChanged)
@@ -3151,10 +3256,11 @@ extension ReceiverViewController {
                 ]
             }
             if outputMode == .yadea {
+                let size = yadeaCarPlaySize()
                 return [
-                    SettingsSection(CWL("雅迪 5/6/7 寸"), footer: CWL("连接雅迪仪表时会自动协商分辨率与帧率（回退 800×480 @ 10 FPS），支持锁屏继续更新与 BMS 电池卡片叠加。"), [
+                    SettingsSection(CWL("雅迪 5/6/7 寸"), footer: CWL("连接雅迪仪表时会自动协商分辨率与帧率（默认 800×480 @ 10 FPS）并记住用于下次 1:1 点对点输出，支持锁屏继续更新与 BMS 电池卡片叠加。"), [
                         .info(CWL("仪表画面"), CWL("跟随仪表协商 · JPEG · UDP 8889")),
-                        .info(CWL("本机 CarPlay"), "1024×600 · H.264 · 30 FPS")
+                        .info(CWL("本机 CarPlay"), "\(size.width)×\(size.height) · H.264 · 30 FPS")
                     ]),
                     viewAreaSection(),
                     SettingsSection(CWL("图标"), [.control(CWL("CarPlay 图标大小"), icon: ("square.grid.2x2.fill", .systemPurple), iconSizeControl)])
@@ -3652,7 +3758,10 @@ extension ReceiverViewController {
         if configuration.cfmotoProfile != nil { updateCfmotoStatus("正在推流到春风仪表…") }
         if configuration.ninebotAddress != nil { updateNinebotStatus(CWL("正在连接九号仪表…")) }
         if configuration.tailingAddress != nil { updateTailingStatus(CWL("正在连接台铃仪表…")) }
-        if configuration.yadeaAddress != nil { updateYadeaStatus(CWL("正在连接雅迪仪表…")) }
+        if configuration.yadeaAddress != nil {
+            yadeaRetryButton.isHidden = false
+            updateYadeaStatus(CWL("正在连接雅迪仪表…"))
+        }
         if configuration.zxmotoAddress != nil { updateZxMotoStatus(CWL("正在连接 ZxMoto 仪表…")) }
         if configuration.carLifeEnabled {
             updateCarLifeStatus(CWL("正在等待车机连接…"))
@@ -3807,6 +3916,10 @@ extension ReceiverViewController {
         }
         return [
             SettingsSection(CWL("雅迪 5/6/7 寸"), footer: CWL("参考最低仪表固件：5 寸 ≥ 1.44、6 寸 ≥ 1.28、7 寸 ≥ 1.94。iOS 不支持 Wi-Fi Direct，请在系统「设置 → 无线局域网」手动加入仪表 AP 热点（YD…ICM），并在「Wi-Fi 与网络」保存同一热点名称与密码后启动 CarPlay。IP 留空时自动尝试同网段 .1（默认 192.168.7.1）。"), rows),
+            SettingsSection(CWL("流畅与便捷"), footer: CWL("「后台暂停手机预览」可在锁屏或切出 App 后停止手机端本地解码与画中画，降低发热并减少锁屏切换抖动（需保持「锁屏与后台继续运行」开启）。「自动启动」在 App 位于前台且手机已连上雅迪热点时，探测到仪表端口可达后自动启动 CarPlay。"), [
+                .control(CWL("后台暂停手机预览"), icon: ("battery.100.bolt", .systemGreen), yadeaPausePreviewSwitch),
+                .control(CWL("连上仪表 Wi-Fi 自动启动"), icon: ("bolt.car.fill", .systemOrange), yadeaAutoStartSwitch)
+            ]),
             SettingsSection(CWL("使用说明"), [
                 .guide(CWL("热点与端口"), icon: ("wifi", .systemOrange),
                        CWL("雅迪仪表使用 TCP 8888 控制握手与 1 Hz 心跳、UDP 8889 分片传输 JPEG 画面（单帧上限 80 KiB），分辨率和帧率由仪表自动协商。声音沿用 iPhone 或车辆蓝牙媒体音频，操作在 iPhone 上完成。")),
@@ -4051,8 +4164,8 @@ extension ReceiverViewController {
     }
 
     private func experimentSections() -> [SettingsSection] {
-        let automatic = SettingsSection(CWL("仪表自动启动（实验）"), footer: CWL("默认关闭。当前仅支持春风 5/6.2 寸：App 在前台、未运行且不在设置页面时，核对 PXC 投屏探测应答后启动。需先加入仪表 Wi-Fi 并填好本机 CarPlay 网络设置；不是后台唤醒。手动停止后，当前地址不再自动启动，可关闭再开启此开关重试。"), [
-            .control(CWL("检测到春风仪表自动启动"), icon: ("bolt.car.fill", .systemOrange), instrumentAutoStartSwitch)
+        let automatic = SettingsSection(CWL("仪表自动启动（实验）"), footer: CWL("默认关闭。支持春风 5/6.2 寸与雅迪 5/6/7 寸：App 在前台、未运行且不在设置页面时，探测到仪表投屏服务可达后自动启动。需先加入仪表 Wi-Fi 并填好本机 CarPlay 网络设置；不是后台唤醒。手动停止后，当前地址不再自动启动，可关闭再开启此开关重试。"), [
+            .control(CWL("检测到仪表自动启动"), icon: ("bolt.car.fill", .systemOrange), instrumentAutoStartSwitch)
         ])
         var sections = [automatic, SettingsSection(CWL("实验性功能"), footer: CWL("检查这台 iPhone 是否允许 App 发布本机 iAP2 配件端点（本机 CarPlay 的前提）。CarPlay 运行中不能测试。"), [
             .action(CWL("测试本机传输能力"), icon: ("checkmark.shield.fill", .systemPink), detail: { [unowned self] in self.statusLabel.text }) { [unowned self] in

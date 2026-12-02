@@ -144,20 +144,28 @@ enum YadeaProtocol {
         }
     }
 
-    /// Modbus CRC-16 (poly 0xA001, init 0xFFFF).
-    static func imageCRC(_ data: Data) -> UInt16 {
-        var crc: UInt16 = 0xFFFF
-        for byte in data {
-            crc ^= UInt16(byte)
-            for _ in 0..<8 {
-                if (crc & 1) == 1 {
-                    crc = (crc >> 1) ^ 0xA001
-                } else {
-                    crc >>= 1
-                }
+    /// Precomputed 256-entry Modbus CRC-16 table (poly 0xA001).
+    private static let crc16Table: [UInt16] = (0..<256).map { index in
+        var crc = UInt16(index)
+        for _ in 0..<8 {
+            if (crc & 1) == 1 {
+                crc = (crc >> 1) ^ 0xA001
+            } else {
+                crc >>= 1
             }
         }
         return crc
+    }
+
+    /// Modbus CRC-16 (poly 0xA001, init 0xFFFF).
+    static func imageCRC(_ data: Data) -> UInt16 {
+        data.withUnsafeBytes { raw in
+            var crc: UInt16 = 0xFFFF
+            for byte in raw {
+                crc = (crc >> 8) ^ crc16Table[Int((crc ^ UInt16(byte)) & 0xFF)]
+            }
+            return crc
+        }
     }
 
     static func encode(command: UInt8, payload: Data) -> Data {
@@ -169,9 +177,12 @@ enum YadeaProtocol {
         frame.append(command)
         frame.putBE32(UInt32(payload.count))
         frame.append(payload)
-        var sum: UInt32 = 0
-        for index in 2..<frame.count {
-            sum &+= UInt32(frame[index])
+        let sum: UInt32 = frame.withUnsafeBytes { raw in
+            var total: UInt32 = 0
+            for index in 2..<raw.count {
+                total &+= UInt32(raw[index])
+            }
+            return total
         }
         frame.append(UInt8(truncatingIfNeeded: sum))
         frame.append(tailK)

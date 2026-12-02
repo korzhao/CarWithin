@@ -13,6 +13,8 @@ struct YadeaProtocolSmoke {
         try testLoopbackTCPAndUDPSessionReuse()
         try testLoopbackNRCFailure()
         try testLoopbackFallbackDisplayOnStartTimeout()
+        testCRC16TableMatchesReference()
+        try testAutoStartProbeAndNonBlockingEOF()
         print("All Yadea protocol, credential and loopback transport checks passed.")
     }
 
@@ -258,5 +260,79 @@ struct YadeaProtocolSmoke {
         expect(display == .fallback, "expected fallback display when 0x20 reply times out")
         connection.close()
         _ = done.wait(timeout: .now() + 2)
+    }
+
+    private static func testCRC16TableMatchesReference() {
+        func referenceCRC(_ data: Data) -> UInt16 {
+            var crc: UInt16 = 0xFFFF
+            for byte in data {
+                crc ^= UInt16(byte)
+                for _ in 0..<8 {
+                    crc = (crc & 1) == 1 ? ((crc >> 1) ^ 0xA001) : (crc >> 1)
+                }
+            }
+            return crc
+        }
+        expect(YadeaProtocol.imageCRC(Data("123456789".utf8)) == 0x4B37, "standard Modbus CRC-16 check vector")
+        expect(YadeaProtocol.imageCRC(Data()) == 0xFFFF, "empty Modbus CRC-16 check vector")
+        let payload = Data((0..<81_920).map { UInt8(truncatingIfNeeded: ($0 &* 37) ^ ($0 >> 3)) })
+        expect(YadeaProtocol.imageCRC(payload) == referenceCRC(payload), "table CRC-16 must match bit-by-bit reference on 80 KiB payload")
+    }
+
+    private static func testAutoStartProbeAndNonBlockingEOF() throws {
+        let listener = try TailingSocket.listening(localIP: "127.0.0.1", port: 0)
+        let tcpPort = try listener.localPort
+        let acceptDone = DispatchSemaphore(value: 0)
+        DispatchQueue.global().async {
+            defer { acceptDone.signal() }
+            if let client = try? listener.accept(remoteIP: "127.0.0.1") {
+                client.close()
+            }
+        }
+        expect(YadeaConnection.probe(local: "127.0.0.1", target: "127.0.0.1", tcpPort: tcpPort, timeout: 1),
+               "probe should succeed against listening loopback TCP port")
+        _ = acceptDone.wait(timeout: .now() + 2)
+        listener.close()
+        expect(!YadeaConnection.probe(local: "127.0.0.1", target: "127.0.0.1", tcpPort: tcpPort, timeout: 0.3),
+               "probe should return false once port is closed")
+
+        // Verify checkHealth() is non-blocking on a quiet socket and detects peer EOF immediately.
+        let eofListener = try TailingSocket.listening(localIP: "127.0.0.1", port: 0)
+        defer { eofListener.close() }
+        let eofPort = try eofListener.localPort
+        let (udpFD, udpPort) = try bindLoopbackUDP()
+        defer { Darwin.close(udpFD) }
+
+        let closePeer = DispatchSemaphore(value: 0)
+        let peerClosed = DispatchSemaphore(value: 0)
+        DispatchQueue.global().async {
+            defer { peerClosed.signal() }
+            if let client = try? eofListener.accept(remoteIP: "127.0.0.1") {
+                _ = try? client.readSome(maxBytes: 4096, timeout: 2)
+                let startReply = hex("59 44 4C 00 00 00 10 20 00 00 00 08 03 20 01 E0 00 00 02 0A 8B 4B 4A")
+                try? client.write(startReply)
+                _ = closePeer.wait(timeout: .now() + 2)
+                client.close()
+            }
+        }
+        let conn = YadeaConnection(log: { _ in })
+        let display = try conn.start(local: "127.0.0.1", target: "127.0.0.1", tcpPort: eofPort, udpPort: udpPort, startTimeout: 2)
+        expect(display.width == 800 && display.height == 480 && display.fps == 10, "expected 800x480@10")
+        let t0 = ProcessInfo.processInfo.systemUptime
+        try conn.checkHealth()
+        let elapsed = ProcessInfo.processInfo.systemUptime - t0
+        expect(elapsed < 0.05, "non-blocking checkHealth() should return immediately on quiet socket")
+
+        closePeer.signal()
+        _ = peerClosed.wait(timeout: .now() + 2)
+        Thread.sleep(forTimeInterval: 0.05)
+        var detectedEOF = false
+        do {
+            try conn.checkHealth()
+        } catch {
+            detectedEOF = true
+        }
+        expect(detectedEOF, "checkHealth() must detect peer EOF immediately")
+        conn.close()
     }
 }

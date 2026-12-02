@@ -71,6 +71,7 @@ final class NativeReceiver {
     var onTailingState: ((String) -> Void)?
     private let yadea = YadeaOutput()
     var onYadeaState: ((String) -> Void)?
+    var onYadeaDisplay: ((YadeaDisplay) -> Void)?
     private let zxmoto = ZxMotoOutput()
     var onZxMotoState: ((String) -> Void)?
     private lazy var carLink = CarLinkRelay(queue: queue)
@@ -101,6 +102,12 @@ final class NativeReceiver {
             self.zeeho.setBMSOverlay(image, configuration: configuration)
             self.zeeho62.setBMSOverlay(image, configuration: configuration)
             self.yadea.setBMSOverlay(image, configuration: configuration)
+        }
+    }
+
+    func retryYadea() {
+        queue.async { [weak self] in
+            self?.yadea.retryNow()
         }
     }
 
@@ -210,13 +217,27 @@ final class NativeReceiver {
             }
             if let configuredTarget = configuration.yadeaAddress {
                 let trimmed = configuredTarget.trimmingCharacters(in: .whitespacesAndNewlines)
-                let target = trimmed.isEmpty
-                    ? (PxcConnection.gateway(for: configuration.address) ?? YadeaProtocol.defaultAddress)
-                    : trimmed
-                self.yadea.start(localAddress: configuration.address, targetAddress: target,
+                let fallbackLocal = configuration.address
+                let endpointProvider: () -> (local: String, target: String) = {
+                    let all = ReceiverConfiguration.localIPv4Addresses()
+                    if !trimmed.isEmpty {
+                        let targetGateway = PxcConnection.gateway(for: trimmed)
+                        let local = all.first(where: { PxcConnection.gateway(for: $0) == targetGateway })
+                            ?? ReceiverConfiguration.wifiIPv4Address()
+                            ?? fallbackLocal
+                        return (local, trimmed)
+                    }
+                    let local = ReceiverConfiguration.wifiIPv4Address() ?? fallbackLocal
+                    let target = PxcConnection.gateway(for: local) ?? YadeaProtocol.defaultAddress
+                    return (local, target)
+                }
+                let initial = endpointProvider()
+                self.yadea.start(localAddress: initial.local, targetAddress: initial.target,
                     controlPort: configuration.yadeaControlPort, videoPort: configuration.yadeaVideoPort,
+                    endpointProvider: endpointProvider,
                     onState: { [weak self] in self?.onYadeaState?($0) },
                     onLog: { [weak self] in self?.log($0) },
+                    onDisplay: { [weak self] in self?.onYadeaDisplay?($0) },
                     requestKeyframe: { [weak self] in self?.requestKeyFrame(reason: CWL("雅迪解码恢复")) })
             }
             if let target = configuration.zxmotoAddress, !target.isEmpty {

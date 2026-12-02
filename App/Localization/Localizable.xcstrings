@@ -24395,6 +24395,312 @@
           }
         }
       }
+    },
+    "已手动触发雅迪仪表立即重连": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manual reconnect to Yadea dashboard triggered"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已手动触发雅迪仪表立即重连"
+          }
+        }
+      }
+    },
+    "正在重新连接雅迪仪表…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconnecting to Yadea dashboard…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在重新连接雅迪仪表…"
+          }
+        }
+      }
+    },
+    "雅迪持续重连超过 3 分钟仍失败，请检查仪表 Wi-Fi 或点「立即重连仪表」：{1}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yadea reconnect failed for over 3 minutes; check dashboard Wi-Fi or tap Reconnect Now: {1}"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雅迪持续重连超过 3 分钟仍失败，请检查仪表 Wi-Fi 或点「立即重连仪表」：{1}"
+          }
+        }
+      }
+    },
+    "雅迪连接中断（{1}），{2} 秒后重试（第 {3} 次）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yadea connection lost ({1}); retrying in {2} s (attempt {3})"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雅迪连接中断（{1}），{2} 秒后重试（第 {3} 次）"
+          }
+        }
+      }
+    },
+    "雅迪连接中断，{1} 秒后自动重连（第 {2} 次）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yadea disconnected; reconnecting in {1} s (attempt {2})"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雅迪连接中断，{1} 秒后自动重连（第 {2} 次）"
+          }
+        }
+      }
+    },
+    "正在重连雅迪仪表（第 {1} 次）…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconnecting to Yadea dashboard (attempt {1})…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在重连雅迪仪表（第 {1} 次）…"
+          }
+        }
+      }
+    },
+    "立即重连仪表": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconnect Dashboard Now"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即重连仪表"
+          }
+        }
+      }
+    },
+    "已记住雅迪仪表分辨率 {1}×{2}，下次启动将自动 1:1 匹配": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved Yadea dashboard resolution {1}×{2} for 1:1 matching next launch"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已记住雅迪仪表分辨率 {1}×{2}，下次启动将自动 1:1 匹配"
+          }
+        }
+      }
+    },
+    "等待启动 CarPlay · 本机 {1} → 仪表 {2}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for CarPlay · Phone {1} → Dashboard {2}"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待启动 CarPlay · 本机 {1} → 仪表 {2}"
+          }
+        }
+      }
+    },
+    "自动启动：已检测到雅迪仪表（{1}:{2}），启动本机 CarPlay": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-start: detected Yadea dashboard ({1}:{2}), starting local CarPlay"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动启动：已检测到雅迪仪表（{1}:{2}），启动本机 CarPlay"
+          }
+        }
+      }
+    },
+    "雅迪仪表继续输出，手机预览已暂停": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yadea dashboard keeps streaming; local phone preview paused"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雅迪仪表继续输出，手机预览已暂停"
+          }
+        }
+      }
+    },
+    "连接雅迪仪表时会自动协商分辨率与帧率（默认 800×480 @ 10 FPS）并记住用于下次 1:1 点对点输出，支持锁屏继续更新与 BMS 电池卡片叠加。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatically negotiates resolution and frame rate (default 800×480 @ 10 FPS) and saves it for 1:1 output on subsequent sessions. Supports lock-screen streaming and BMS overlay."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接雅迪仪表时会自动协商分辨率与帧率（默认 800×480 @ 10 FPS）并记住用于下次 1:1 点对点输出，支持锁屏继续更新与 BMS 电池卡片叠加。"
+          }
+        }
+      }
+    },
+    "流畅与便捷": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Performance & Convenience"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "流畅与便捷"
+          }
+        }
+      }
+    },
+    "「后台暂停手机预览」可在锁屏或切出 App 后停止手机端本地解码与画中画，降低发热并减少锁屏切换抖动（需保持「锁屏与后台继续运行」开启）。「自动启动」在 App 位于前台且手机已连上雅迪热点时，探测到仪表端口可达后自动启动 CarPlay。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause Phone Preview in Background stops local decoding and PiP when locked or backgrounded to reduce heat and lock-screen stutter (requires Keep Running While Locked). Auto-Start launches CarPlay automatically in the foreground when connected to the Yadea hotspot and the dashboard port responds."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「后台暂停手机预览」可在锁屏或切出 App 后停止手机端本地解码与画中画，降低发热并减少锁屏切换抖动（需保持「锁屏与后台继续运行」开启）。「自动启动」在 App 位于前台且手机已连上雅迪热点时，探测到仪表端口可达后自动启动 CarPlay。"
+          }
+        }
+      }
+    },
+    "后台暂停手机预览": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause Phone Preview in Background"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "后台暂停手机预览"
+          }
+        }
+      }
+    },
+    "连上仪表 Wi-Fi 自动启动": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-Start on Dashboard Wi-Fi"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连上仪表 Wi-Fi 自动启动"
+          }
+        }
+      }
+    },
+    "默认关闭。支持春风 5/6.2 寸与雅迪 5/6/7 寸：App 在前台、未运行且不在设置页面时，探测到仪表投屏服务可达后自动启动。需先加入仪表 Wi-Fi 并填好本机 CarPlay 网络设置；不是后台唤醒。手动停止后，当前地址不再自动启动，可关闭再开启此开关重试。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off by default. Supports CFMoto 5/6.2-inch and Yadea 5/6/7-inch: while CarWithin is in the foreground, idle, and not in Settings, starts CarPlay automatically once the dashboard casting service responds. Requires joining dashboard Wi-Fi and saving network settings; not a background wake. After a manual stop, auto-start pauses for the current address until toggled off and on."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默认关闭。支持春风 5/6.2 寸与雅迪 5/6/7 寸：App 在前台、未运行且不在设置页面时，探测到仪表投屏服务可达后自动启动。需先加入仪表 Wi-Fi 并填好本机 CarPlay 网络设置；不是后台唤醒。手动停止后，当前地址不再自动启动，可关闭再开启此开关重试。"
+          }
+        }
+      }
+    },
+    "检测到仪表自动启动": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-Start When Dashboard Detected"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检测到仪表自动启动"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

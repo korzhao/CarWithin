@@ -18,13 +18,25 @@ final class YadeaConnection: @unchecked Sendable {
     private let log: (String) -> Void
 
     private static let heartbeatInterval: TimeInterval = 1.0
-    private static let healthReadTimeout: TimeInterval = 0.002
 
     init(log: @escaping (String) -> Void) {
         self.log = log
     }
 
     deinit { close() }
+
+    /// Lightweight reachability check for opt-in foreground auto-start.
+    static func probe(local: String, target: String, tcpPort: UInt16 = YadeaProtocol.controlPort,
+                      timeout: TimeInterval = 0.5) -> Bool {
+        do {
+            let socket = try TailingSocket.create()
+            defer { socket.close() }
+            try socket.connect(localIP: local, remoteIP: target, port: tcpPort, timeout: timeout)
+            return true
+        } catch {
+            return false
+        }
+    }
 
     func start(local: String, target: String,
                tcpPort: UInt16 = YadeaProtocol.controlPort,
@@ -54,6 +66,7 @@ final class YadeaConnection: @unchecked Sendable {
         do {
             log("雅迪连接：\(local) → \(target)（TCP \(tcpPort) / UDP \(udpPort)）")
             try tcpSocket.connect(localIP: local, remoteIP: target, port: tcpPort, timeout: connectTimeout)
+            tcpSocket.enableKeepAlive(idleSeconds: 5, intervalSeconds: 2, count: 3)
             try tcpSocket.write(YadeaProtocol.startup(now: Date()), timeout: 3)
             lastHeartbeat = ProcessInfo.processInfo.systemUptime
             let payload = try awaitReply(tcpSocket, command: YadeaProtocol.startResponse,
@@ -85,18 +98,15 @@ final class YadeaConnection: @unchecked Sendable {
         }
     }
 
-    /// Polls pending TCP replies (catching EOF / NRC) and sends 1 Hz heartbeats.
+    /// Non-blocking poll of pending TCP replies (catching EOF / RST / NRC) plus 1 Hz heartbeats.
     func checkHealth() throws {
         let tcpSocket = try activeTCP()
         do {
             try drainReplies()
-            do {
-                let chunk = try tcpSocket.readSome(maxBytes: 4096, timeout: Self.healthReadTimeout)
+            while let chunk = try tcpSocket.readNonBlocking(maxBytes: 4096) {
                 reader.append(chunk)
-            } catch TailingError.timeout {
-                // Quiet control TCP socket is normal.
+                try drainReplies()
             }
-            try drainReplies()
             let now = ProcessInfo.processInfo.systemUptime
             if now - lastHeartbeat >= Self.heartbeatInterval {
                 try tcpSocket.write(YadeaProtocol.heartbeat(now: Date()), timeout: 2)

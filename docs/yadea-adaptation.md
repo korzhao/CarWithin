@@ -5,8 +5,8 @@
 - 参考实现：`fw867/hypercar` 与 `ghhccghk/hypercar` 的 `YadeaWire.kt`、`YadeaTransport.kt`、`YadeaAp.kt`（GPL-3.0）。
 - iOS 侧新增文件：
   - `App/YadeaProtocol.swift`：TCP/UDP 帧编解码（`YD<` / `YDL` 头、`KJ` 尾、SUM8、Modbus CRC-16）、`0x20` 分辨率/帧率协商解析、1434 字节 UDP 分片与 `YD…ICM` 热点凭据推算。
-  - `App/YadeaConnection.swift`：TCP 8888 控制会话（1 Hz `0x1F` 心跳、`0x10` 启动、`0x13` 优雅停止、`0xF1` NRC 检测）与 UDP 8889 图像发送。
-  - `App/YadeaOutput.swift`：复用 `TailingH264Decoder` 与 `InstrumentVideoCanvas`（CPU 渲染，支持锁屏更新与 BMS 卡片叠加），将 CarPlay H.264 解码并压缩为单帧不超过 80 KiB 的 JPEG 投屏到雅迪仪表。
+  - `App/YadeaConnection.swift`：TCP 8888 控制会话（`SO_KEEPALIVE` 断电检测、1 Hz `0x1F` 心跳、`0x10` 启动、`0x13` 优雅停止、`0xF1` NRC 检测、非阻塞健康轮询与前景探测）与 UDP 8889 图像发送。
+  - `App/YadeaOutput.swift`：解码与 JPEG 编码/发送解耦，复用 `TailingH264Decoder` 与 `InstrumentVideoCanvas`（支持 1:1 点对点无缩放快路径、自适应 JPEG 质量、锁屏瞬间恢复、3 分钟动态 IP 自动重连与 BMS 卡片叠加），将 CarPlay H.264 压缩为单帧不超过 80 KiB 的 JPEG 投屏到雅迪仪表。
 
 ## 推荐仪表固件版本与连接方式
 
