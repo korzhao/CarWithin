@@ -24701,6 +24701,363 @@
           }
         }
       }
+    },
+    "可设置全屏地图安全区（地图铺满、仅卡片与按钮避开仪表原车状态栏/P 档）或缩进留黑边裁切。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose either Full-Screen Map Safe Area (map fills the screen while cards and controls dodge stock dashboard OSD bars/P icon) or cropped black margins."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可设置全屏地图安全区（地图铺满、仅卡片与按钮避开仪表原车状态栏/P 档）或缩进留黑边裁切。"
+          }
+        }
+      }
+    },
+    "安全区 {1}×{2}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safe Area {1}×{2}"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安全区 {1}×{2}"
+          }
+        }
+      }
+    },
+    "全屏地图 {1}×{2}；UI 安全区 {3}×{4}，起点 ({5}, {6})（卡片与按钮自动避让）。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full-screen map {1}×{2}; UI safe area {3}×{4} at ({5}, {6}) (cards & controls dodge automatically)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全屏地图 {1}×{2}；UI 安全区 {3}×{4}，起点 ({5}, {6})（卡片与按钮自动避让）。"
+          }
+        }
+      }
+    },
+    "雅迪原车遮挡预设（顶 48 / 底 72 · 全屏避让）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yadea OSD Dodge Preset (Top 48 / Bottom 72 · Full Map)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雅迪原车遮挡预设（顶 48 / 底 72 · 全屏避让）"
+          }
+        }
+      }
+    },
+    "避让方式": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avoidance Mode"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "避让方式"
+          }
+        }
+      }
+    },
+    "开启后地图背景依然铺满整个屏幕（不留黑边），仅让导航提示条、到达时间卡片和侧边栏避开上下边距；关闭则在边距外留纯黑底。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When on, maps stay full-bleed with no black bars while turn banners, ETA cards, and the sidebar stay inside the safe margins. When off, areas outside the margins stay black."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启后地图背景依然铺满整个屏幕（不留黑边），仅让导航提示条、到达时间卡片和侧边栏避开上下边距；关闭则在边距外留纯黑底。"
+          }
+        }
+      }
+    },
+    "全屏地图安全区（不留黑边）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full-Screen Map Safe Area (No Black Bars)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全屏地图安全区（不留黑边）"
+          }
+        }
+      }
+    },
+    "完整适应（不裁切）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aspect Fit (No Crop)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完整适应（不裁切）"
+          }
+        }
+      }
+    },
+    "竖屏导航裁切（保留顶部提示）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Portrait Nav Crop (Keep Top Turn Banner)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "竖屏导航裁切（保留顶部提示）"
+          }
+        }
+      }
+    },
+    "居中裁切铺满": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Center Fill Crop"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "居中裁切铺满"
+          }
+        }
+      }
+    },
+    "屏幕镜像直投": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direct Screen Mirroring"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "屏幕镜像直投"
+          }
+        }
+      }
+    },
+    "屏幕镜像直投（高德电动车导航）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direct Screen Mirroring (E-Bike Nav)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "屏幕镜像直投（高德电动车导航）"
+          }
+        }
+      }
+    },
+    "点右侧按钮开始直播，再切到高德/百度电动车模式": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the broadcast button on the right, then switch to Amap/Baidu e-bike navigation"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点右侧按钮开始直播，再切到高德/百度电动车模式"
+          }
+        }
+      }
+    },
+    "检测到雅迪屏幕镜像启动，自动停止 CarPlay 以释放 TCP 8888": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yadea screen mirroring started; stopping CarPlay to release TCP 8888"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检测到雅迪屏幕镜像启动，自动停止 CarPlay 以释放 TCP 8888"
+          }
+        }
+      }
+    },
+    "准备启动雅迪屏幕镜像，先停止当前 CarPlay 会话": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing Yadea screen mirroring; stopping active CarPlay session"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "准备启动雅迪屏幕镜像，先停止当前 CarPlay 会话"
+          }
+        }
+      }
+    },
+    "CarPlay 安全区避让（避开状态栏 / 黄色 P）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CarPlay Safe Area (Dodge Status Bar / P Icon)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CarPlay 安全区避让（避开状态栏 / 黄色 P）"
+          }
+        }
+      }
+    },
+    "全屏避让": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full-Screen Dodge"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全屏避让"
+          }
+        }
+      }
+    },
+    "黑边裁切": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Black Margin Crop"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "黑边裁切"
+          }
+        }
+      }
+    },
+    "屏幕镜像直投（高德/百度电动车路线）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direct Screen Mirroring (E-Bike/Moto Routing)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "屏幕镜像直投（高德/百度电动车路线）"
+          }
+        }
+      }
+    },
+    "解决 Apple CarPlay 没有两轮车路线的问题：点首页雅迪卡片的「屏幕镜像直投」，或在控制中心长按「屏幕录制 → CarWithin 雅迪投屏」开始直播，再切到高德/百度地图电动车模式即可。推荐横屏导航，或使用「竖屏导航裁切」保留顶部转向条并放大地图。注意：屏幕镜像需保持手机亮屏（可调低亮度省电），如需锁屏熄屏导航请用 CarPlay 模式。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solves missing two-wheeler routing in Apple CarPlay: tap Direct Screen Mirroring on the Yadea card or long-press Screen Recording in Control Center → CarWithin 雅迪投屏, then open Amap/Baidu Maps e-bike navigation. Landscape is recommended, or use Portrait Nav Crop to keep top turn cards. Note: mirroring requires the screen awake (lower brightness to save battery); use CarPlay mode for locked-screen casting."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解决 Apple CarPlay 没有两轮车路线的问题：点首页雅迪卡片的「屏幕镜像直投」，或在控制中心长按「屏幕录制 → CarWithin 雅迪投屏」开始直播，再切到高德/百度地图电动车模式即可。推荐横屏导航，或使用「竖屏导航裁切」保留顶部转向条并放大地图。注意：屏幕镜像需保持手机亮屏（可调低亮度省电），如需锁屏熄屏导航请用 CarPlay 模式。"
+          }
+        }
+      }
+    },
+    "镜像画面适配": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mirror Framing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "镜像画面适配"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

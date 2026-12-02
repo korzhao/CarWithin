@@ -66,11 +66,40 @@ for path in sorted(root.glob('App/BundledIdentity/*')):
     refs.append(ref)
     resource_builds.append(add('build:'+relative, f'isa = PBXBuildFile; fileRef = {ref};'))
 product = add('product', 'isa = PBXFileReference; explicitFileType = wrapper.application; path = TDSCarKit.app; sourceTree = BUILT_PRODUCTS_DIR;')
-products = add('products', f'isa = PBXGroup; name = Products; children = ({product},); sourceTree = "<group>";')
+broadcast_sources = [
+    'BroadcastExtension/SampleHandler.swift',
+    'App/YadeaMirrorShared.swift',
+    'App/YadeaConnection.swift',
+    'App/YadeaProtocol.swift',
+    'App/TailingSocket.swift',
+    'App/TailingProtocol.swift',
+    'App/TailingDisplayProfile.swift',
+    'App/Zeeho62MediaSize.swift',
+    'App/NinebotUDPSocket.swift',
+    'Sources/TDSCarKitCore/Binary.swift',
+    'Sources/TDSCarKitCore/Localization.swift',
+]
+broadcast_builds = []
+for relative in broadcast_sources:
+    if relative.startswith('BroadcastExtension/'):
+        ref = add('ref:'+relative, f'isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = {q(relative)}; sourceTree = "<group>";')
+        refs.append(ref)
+    else:
+        ref = uid('ref:'+relative)
+    broadcast_builds.append(add('broadcast-build:'+relative, f'isa = PBXBuildFile; fileRef = {ref};'))
+broadcast_plist = add('ref:BroadcastExtension/Info.plist', 'isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "BroadcastExtension/Info.plist"; sourceTree = "<group>";')
+refs.append(broadcast_plist)
+broadcast_product = add('broadcast-product', 'isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TDSCarKitBroadcast.appex; sourceTree = BUILT_PRODUCTS_DIR;')
+products = add('products', f'isa = PBXGroup; name = Products; children = ({product},{broadcast_product},); sourceTree = "<group>";')
 add('group', f'isa = PBXGroup; children = ({",".join(refs + [products])},); sourceTree = "<group>";')
 add('sources', f'isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = ({",".join(builds)},); runOnlyForDeploymentPostprocessing = 0;')
 add('resources', f'isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = ({",".join(resource_builds)},); runOnlyForDeploymentPostprocessing = 0;')
 add('frameworks', 'isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;')
+broadcast_embed = add('broadcast-embed', f'isa = PBXBuildFile; fileRef = {broadcast_product}; settings = {{ ATTRIBUTES = (RemoveHeadersOnCopy, ); }};')
+add('embed-extensions', f'isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; files = ({broadcast_embed},); name = "Embed Foundation Extensions"; runOnlyForDeploymentPostprocessing = 0;')
+add('broadcast-sources', f'isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = ({",".join(broadcast_builds)},); runOnlyForDeploymentPostprocessing = 0;')
+add('broadcast-frameworks', 'isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;')
+add('broadcast-resources', 'isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;')
 common = {
 'PRODUCT_NAME':'TDSCarKit', 'PRODUCT_BUNDLE_IDENTIFIER':'local.tds.carkit', 'SWIFT_VERSION':'5.0',
 'IPHONEOS_DEPLOYMENT_TARGET':'16.0', 'MACOSX_DEPLOYMENT_TARGET':'13.3', 'TARGETED_DEVICE_FAMILY':'1,2',
@@ -83,20 +112,42 @@ common = {
 'ENABLE_DEBUG_DYLIB':'NO', 'ENABLE_USER_SCRIPT_SANDBOXING':'YES', 'ENABLE_APP_SANDBOX':'NO',
 'LD_RUNPATH_SEARCH_PATHS':'$(inherited) @executable_path/Frameworks',
 }
-for scope in ['project','target']:
+broadcast_common = {
+'PRODUCT_NAME':'TDSCarKitBroadcast', 'SWIFT_VERSION':'5.0',
+'IPHONEOS_DEPLOYMENT_TARGET':'16.0', 'TARGETED_DEVICE_FAMILY':'1,2',
+'SDKROOT':'iphoneos', 'SUPPORTED_PLATFORMS':'iphoneos iphonesimulator',
+'INFOPLIST_FILE':'BroadcastExtension/Info.plist', 'GENERATE_INFOPLIST_FILE':'NO',
+'CODE_SIGN_STYLE':'Automatic', 'APPLICATION_EXTENSION_API_ONLY':'YES', 'SKIP_INSTALL':'YES',
+'CLANG_ENABLE_MODULES':'YES', 'CLANG_ENABLE_OBJC_ARC':'YES',
+'ENABLE_DEBUG_DYLIB':'NO', 'ENABLE_USER_SCRIPT_SANDBOXING':'YES',
+'LD_RUNPATH_SEARCH_PATHS':'$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks',
+}
+for scope in ['project','target','broadcast']:
     configs=[]
     for name in ['Debug','Release']:
-        settings = dict(common) if scope=='target' else {'CLANG_ENABLE_MODULES':'YES'}
-        if scope=='target':
+        if scope == 'project':
+            settings = {'CLANG_ENABLE_MODULES':'YES'}
+        elif scope == 'target':
+            settings = dict(common)
             for key, environment in [('PRODUCT_BUNDLE_IDENTIFIER', 'TDS_BUNDLE_IDENTIFIER'),
                                      ('DEVELOPMENT_TEAM', 'TDS_DEVELOPMENT_TEAM')]:
                 value = os.environ.get(environment, local_settings.get(name, {}).get(key, settings.get(key)))
                 if value is not None: settings[key] = value
-        if scope=='target': settings.update({'SWIFT_OPTIMIZATION_LEVEL':'-O','DEBUG_INFORMATION_FORMAT':'dwarf','SWIFT_ACTIVE_COMPILATION_CONDITIONS':'DEBUG' if name=='Debug' else ''})
+            settings.update({'SWIFT_OPTIMIZATION_LEVEL':'-O','DEBUG_INFORMATION_FORMAT':'dwarf','SWIFT_ACTIVE_COMPILATION_CONDITIONS':'DEBUG' if name=='Debug' else ''})
+        else:
+            settings = dict(broadcast_common)
+            app_bundle_id = os.environ.get('TDS_BUNDLE_IDENTIFIER', local_settings.get(name, {}).get('PRODUCT_BUNDLE_IDENTIFIER', common['PRODUCT_BUNDLE_IDENTIFIER']))
+            settings['PRODUCT_BUNDLE_IDENTIFIER'] = f'{app_bundle_id}.Broadcast'
+            team = os.environ.get('TDS_DEVELOPMENT_TEAM', local_settings.get(name, {}).get('DEVELOPMENT_TEAM'))
+            if team is not None: settings['DEVELOPMENT_TEAM'] = team
+            settings.update({'SWIFT_OPTIMIZATION_LEVEL':'-O','DEBUG_INFORMATION_FORMAT':'dwarf','SWIFT_ACTIVE_COMPILATION_CONDITIONS':'DEBUG' if name=='Debug' else ''})
         configs.append(add(scope+name, 'isa = XCBuildConfiguration; name = '+name+'; buildSettings = {'+' '.join(f'{k} = {q(v)};' for k,v in settings.items())+'};'))
     add(scope+'configs', f'isa = XCConfigurationList; buildConfigurations = ({",".join(configs)},); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;')
-add('target',f'isa = PBXNativeTarget; name = TDSCarKit; productName = TDSCarKit; productReference = {product}; productType = "com.apple.product-type.application"; buildConfigurationList = {uid("targetconfigs")}; buildPhases = ({uid("sources")},{uid("frameworks")},{uid("resources")},); buildRules = (); dependencies = ();')
-add('project',f'isa = PBXProject; attributes = {{ LastUpgradeCheck = 1600; }}; buildConfigurationList = {uid("projectconfigs")}; compatibilityVersion = "Xcode 14.0"; developmentRegion = "zh-Hans"; knownRegions = ("zh-Hans", en, Base); mainGroup = {uid("group")}; productRefGroup = {products}; projectDirPath = ""; projectRoot = ""; targets = ({uid("target")},);')
+broadcast_proxy = add('broadcast-proxy', f'isa = PBXContainerItemProxy; containerPortal = {uid("project")}; proxyType = 1; remoteGlobalIDString = {uid("broadcast-target")}; remoteInfo = TDSCarKitBroadcast;')
+broadcast_dep = add('broadcast-dep', f'isa = PBXTargetDependency; target = {uid("broadcast-target")}; targetProxy = {broadcast_proxy};')
+add('broadcast-target', f'isa = PBXNativeTarget; name = TDSCarKitBroadcast; productName = TDSCarKitBroadcast; productReference = {broadcast_product}; productType = "com.apple.product-type.app-extension"; buildConfigurationList = {uid("broadcastconfigs")}; buildPhases = ({uid("broadcast-sources")},{uid("broadcast-frameworks")},{uid("broadcast-resources")},); buildRules = (); dependencies = ();')
+add('target',f'isa = PBXNativeTarget; name = TDSCarKit; productName = TDSCarKit; productReference = {product}; productType = "com.apple.product-type.application"; buildConfigurationList = {uid("targetconfigs")}; buildPhases = ({uid("sources")},{uid("frameworks")},{uid("resources")},{uid("embed-extensions")},); buildRules = (); dependencies = ({broadcast_dep},);')
+add('project',f'isa = PBXProject; attributes = {{ LastUpgradeCheck = 1600; }}; buildConfigurationList = {uid("projectconfigs")}; compatibilityVersion = "Xcode 14.0"; developmentRegion = "zh-Hans"; knownRegions = ("zh-Hans", en, Base); mainGroup = {uid("group")}; productRefGroup = {products}; projectDirPath = ""; projectRoot = ""; targets = ({uid("target")},{uid("broadcast-target")},);')
 (project/'project.pbxproj').write_text('// !$*UTF8*$!\n{ archiveVersion = 1; classes = {}; objectVersion = 56; objects = {\n'+'\n'.join(objects)+f'\n}}; rootObject = {uid("project")}; }}\n')
 schemes=project/'xcshareddata/xcschemes';schemes.mkdir(parents=True,exist_ok=True)
 reference=f'<BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="{uid("target")}" BuildableName="TDSCarKit.app" BlueprintName="TDSCarKit" ReferencedContainer="container:TDSCarKit.xcodeproj"/>'

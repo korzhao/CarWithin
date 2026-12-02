@@ -3,6 +3,7 @@ import SwiftUI
 import Combine
 import AVKit
 #if !targetEnvironment(macCatalyst)
+import ReplayKit
 import VisionKit
 #endif
 import Network
@@ -292,7 +293,17 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private let yadeaVideoPortField = UITextField()
     private let yadeaPausePreviewSwitch = UISwitch()
     private let yadeaAutoStartSwitch = UISwitch()
+    private let yadeaMirrorBridge = YadeaMirrorBridgeServer()
+    private let yadeaMirrorFramingControl = ChoiceMenu(items: YadeaMirrorFraming.allCases.map(\.title))
+    private var yadeaMirrorActive = false
+    #if !targetEnvironment(macCatalyst)
+    private let yadeaBroadcastPicker = RPSystemBroadcastPickerView(frame: CGRect(x: 0, y: 0, width: 44, height: 44))
+    #endif
     private let yadeaStatus = StatusLabel()
+    private var selectedYadeaMirrorFraming: YadeaMirrorFraming {
+        let index = yadeaMirrorFramingControl.selectedSegmentIndex
+        return YadeaMirrorFraming.allCases.indices.contains(index) ? YadeaMirrorFraming.allCases[index] : .portraitTopCrop
+    }
     private func updateYadeaStatus(_ message: String) {
         yadeaStatus.text = message; yadeaCardStatus.text = message
     }
@@ -766,6 +777,44 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         yadeaSettings.configuration?.title = CWL("连接设置")
         yadeaSettings.addAction(UIAction { [weak self] _ in self?.revealSettings(output: true) }, for: .touchUpInside)
         yadeaCard.addArrangedSubview(yadeaSettings)
+        #if !targetEnvironment(macCatalyst)
+        yadeaBroadcastPicker.preferredExtension = (Bundle.main.bundleIdentifier ?? "local.tds.carkit") + ".Broadcast"
+        yadeaBroadcastPicker.showsMicrophoneButton = false
+        yadeaBroadcastPicker.tintColor = .systemOrange
+        yadeaBroadcastPicker.backgroundColor = UIColor.systemOrange.withAlphaComponent(0.12)
+        yadeaBroadcastPicker.layer.cornerRadius = 14
+        yadeaBroadcastPicker.accessibilityLabel = CWL("屏幕镜像直投")
+        NSLayoutConstraint.activate([
+            yadeaBroadcastPicker.widthAnchor.constraint(equalToConstant: 44),
+            yadeaBroadcastPicker.heightAnchor.constraint(equalToConstant: 44)
+        ])
+        let mirrorTitle = UILabel()
+        mirrorTitle.text = CWL("屏幕镜像直投（高德电动车导航）")
+        mirrorTitle.font = .preferredFont(forTextStyle: .subheadline)
+        mirrorTitle.adjustsFontForContentSizeCategory = true
+        mirrorTitle.numberOfLines = 0
+        let mirrorHint = UILabel()
+        mirrorHint.text = CWL("点右侧按钮开始直播，再切到高德/百度电动车模式")
+        mirrorHint.font = .preferredFont(forTextStyle: .caption1)
+        mirrorHint.textColor = .secondaryLabel
+        mirrorHint.adjustsFontForContentSizeCategory = true
+        mirrorHint.numberOfLines = 0
+        let mirrorLabels = UIStackView(arrangedSubviews: [mirrorTitle, mirrorHint])
+        mirrorLabels.axis = .vertical
+        mirrorLabels.spacing = 2
+        let mirrorRow = UIStackView(arrangedSubviews: [mirrorLabels, yadeaBroadcastPicker])
+        mirrorRow.axis = .horizontal
+        mirrorRow.alignment = .center
+        mirrorRow.spacing = 10
+        mirrorRow.isLayoutMarginsRelativeArrangement = true
+        mirrorRow.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 10)
+        mirrorRow.backgroundColor = UIColor.systemOrange.withAlphaComponent(0.08)
+        mirrorRow.layer.cornerRadius = 14
+        mirrorRow.layer.cornerCurve = .continuous
+        let mirrorTap = UITapGestureRecognizer(target: self, action: #selector(triggerYadeaMirrorPicker))
+        mirrorRow.addGestureRecognizer(mirrorTap)
+        yadeaCard.addArrangedSubview(mirrorRow)
+        #endif
         stack.addArrangedSubview(yadeaCard)
 
         configureConnectionCard(airPlayCard, title: CWL("AirPlay 连接"), symbol: "airplayvideo", color: .systemBlue,
@@ -1031,6 +1080,23 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             DispatchQueue.main.async { self?.refreshNetworkAddresses() }
         }
         wifiPathMonitor.start(queue: DispatchQueue(label: "CarWithin.wifiPath"))
+        syncYadeaMirrorBridgeConfig()
+        yadeaMirrorBridge.onBroadcastConfigRequested = { [weak self] in
+            guard let self else { return }
+            if self.running && self.outputMode == .yadea {
+                self.log(CWL("检测到雅迪屏幕镜像启动，自动停止 CarPlay 以释放 TCP 8888"))
+                self.stop()
+            }
+        }
+        yadeaMirrorBridge.onStatus = { [weak self] state, active in
+            guard let self else { return }
+            self.yadeaMirrorActive = active
+            self.updateYadeaStatus(state)
+        }
+        yadeaMirrorBridge.onLog = { [weak self] line in
+            self?.log(line)
+        }
+        yadeaMirrorBridge.start()
         let recentHistory = LocalDiagnosticLog.recentLines(limit: 120)
         if !recentHistory.isEmpty {
             lines = recentHistory + [CWL("── 以上为重启前历史日志，完整记录请点下方「导出诊断日志」 ──")]
@@ -1056,6 +1122,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         }
     }
     deinit {
+        yadeaMirrorBridge.stop()
         instrumentAutoStartTimer?.invalidate()
         wifiPathMonitor.cancel()
         networkStartupTask?.cancel()
@@ -1415,7 +1482,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         if !running { updateTailingStatus(CWL("等待启动 CarPlay · 仪表 IP：{1}", [String(describing: tailingAddressField.text ?? "192.168.1.1")])) }
         yadeaCard.isHidden = !showsLocalOutput || outputMode != .yadea
         yadeaRetryButton.isHidden = !running || outputMode != .yadea
-        if !running {
+        if !running && !yadeaMirrorActive {
             let ip = yadeaAddressField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             let target = ip.isEmpty ? CWL("自动取网关") : ip
             if let local = ReceiverConfiguration.wifiIPv4Address() {
@@ -2208,6 +2275,32 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         UserDefaults.standard.set(yadeaPausePreviewSwitch.isOn, forKey: "yadeaPauseLocalPreviewWhenInactive")
         updatePictureInPicturePolicy()
     }
+    private func syncYadeaMirrorBridgeConfig() {
+        let target = (yadeaAddressField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let tcpPort = UInt16((yadeaControlPortField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines))
+            .flatMap({ $0 > 0 ? $0 : nil }) ?? YadeaProtocol.controlPort
+        let udpPort = UInt16((yadeaVideoPortField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines))
+            .flatMap({ $0 > 0 ? $0 : nil }) ?? YadeaProtocol.videoPort
+        yadeaMirrorBridge.updateConfig(YadeaMirrorConfig(target: target, tcpPort: tcpPort, udpPort: udpPort, framing: selectedYadeaMirrorFraming))
+    }
+    @objc private func yadeaMirrorFramingChanged() {
+        UserDefaults.standard.set(selectedYadeaMirrorFraming.rawValue, forKey: "yadeaMirrorFraming")
+        syncYadeaMirrorBridgeConfig()
+    }
+    #if !targetEnvironment(macCatalyst)
+    @objc private func triggerYadeaMirrorPicker() {
+        if running && outputMode == .yadea {
+            log(CWL("准备启动雅迪屏幕镜像，先停止当前 CarPlay 会话"))
+            stop()
+        }
+        for subview in yadeaBroadcastPicker.subviews {
+            if let button = subview as? UIButton {
+                button.sendActions(for: .touchUpInside)
+                break
+            }
+        }
+    }
+    #endif
     private func ensureInstrumentAutoStartTimer() {
         guard instrumentAutoStartSwitch.isOn, UIApplication.shared.applicationState == .active else {
             instrumentAutoStartTimer?.invalidate(); instrumentAutoStartTimer = nil
@@ -2659,6 +2752,9 @@ extension ReceiverViewController {
         yadeaPausePreviewSwitch.addTarget(self, action: #selector(yadeaPausePreviewChanged), for: .valueChanged)
         yadeaAutoStartSwitch.isOn = instrumentAutoStartSwitch.isOn
         yadeaAutoStartSwitch.addTarget(self, action: #selector(yadeaAutoStartChanged), for: .valueChanged)
+        let savedMirrorFraming = defaults.string(forKey: "yadeaMirrorFraming").flatMap(YadeaMirrorFraming.init(rawValue:)) ?? .portraitTopCrop
+        yadeaMirrorFramingControl.selectedSegmentIndex = YadeaMirrorFraming.allCases.firstIndex(of: savedMirrorFraming) ?? 1
+        yadeaMirrorFramingControl.addTarget(self, action: #selector(yadeaMirrorFramingChanged), for: .valueChanged)
         defaults.register(defaults: [Self.ninebotVehicleAutoWakeKey: true])
         ninebotVehicleAutoWakeSwitch.isOn = defaults.bool(forKey: Self.ninebotVehicleAutoWakeKey)
         ninebotVehicleAutoWakeSwitch.addTarget(self, action: #selector(ninebotVehicleAutoWakeChanged), for: .valueChanged)
@@ -2718,6 +2814,7 @@ extension ReceiverViewController {
         UserDefaults.standard.set(yadeaAddressField.text ?? "", forKey: "yadeaAddress")
         UserDefaults.standard.set(yadeaControlPortField.text ?? "", forKey: "yadeaControlPort")
         UserDefaults.standard.set(yadeaVideoPortField.text ?? "", forKey: "yadeaVideoPort")
+        syncYadeaMirrorBridgeConfig()
         refreshVideoOutputSummary()
     }
     @objc private func zeehoFrameRateChanged() {
@@ -3310,13 +3407,13 @@ extension ReceiverViewController {
 
     /// Row on the display page that opens the CarPlay area editor for the current output.
     private func viewAreaSection() -> SettingsSection {
-        SettingsSection(footer: CWL("只让 CarPlay 画在输出画面的一部分，其余留黑。用于只显示画面一部分的仪表或自定义仪表布局。"), [
+        SettingsSection(footer: CWL("可设置全屏地图安全区（地图铺满、仅卡片与按钮避开仪表原车状态栏/P 档）或缩进留黑边裁切。"), [
             .page(CWL("CarPlay 显示区域"), icon: ("rectangle.inset.filled", .systemGreen), detail: { [unowned self] in
                 let plan = self.planDisplay(for: self.targetScreen)
                 let area = DisplayViewArea.load(output: self.outputMode.rawValue)
                 guard !area.isFull else { return CWL("全屏") }
                 let rect = area.rect(width: plan.width, height: plan.height)
-                return "\(rect.width)×\(rect.height)"
+                return area.safeAreaOnly ? CWL("安全区 {1}×{2}", [String(rect.width), String(rect.height)]) : "\(rect.width)×\(rect.height)"
             }) { [unowned self] in self.viewAreaPage() }
         ])
     }
@@ -3332,14 +3429,30 @@ extension ReceiverViewController {
         return page(CWL("CarPlay 显示区域")) { [unowned self] in
             let plan = self.planDisplay(for: self.targetScreen)
             func refresh() {
-                let rect = DisplayViewArea.load(output: output).rect(width: plan.width, height: plan.height)
-                preview.update(width: plan.width, height: plan.height, area: rect)
-                summary.text = CWL("输出画面 {1}×{2}；CarPlay 区域 {3}×{4}，起点 ({5}, {6})。", [
-                    String(plan.width), String(plan.height), String(rect.width), String(rect.height),
-                    String(rect.x), String(rect.y)])
+                let loaded = DisplayViewArea.load(output: output)
+                let rect = loaded.rect(width: plan.width, height: plan.height)
+                preview.update(width: plan.width, height: plan.height, area: rect, safeAreaOnly: loaded.safeAreaOnly && !loaded.isFull)
+                if loaded.safeAreaOnly && !loaded.isFull {
+                    summary.text = CWL("全屏地图 {1}×{2}；UI 安全区 {3}×{4}，起点 ({5}, {6})（卡片与按钮自动避让）。", [
+                        String(plan.width), String(plan.height), String(rect.width), String(rect.height),
+                        String(rect.x), String(rect.y)])
+                } else {
+                    summary.text = CWL("输出画面 {1}×{2}；CarPlay 区域 {3}×{4}，起点 ({5}, {6})。", [
+                        String(plan.width), String(plan.height), String(rect.width), String(rect.height),
+                        String(rect.x), String(rect.y)])
+                }
             }
             refresh()
             let current = DisplayViewArea.load(output: output)
+            let safeOnlySwitch = UISwitch()
+            safeOnlySwitch.isOn = current.safeAreaOnly
+            safeOnlySwitch.isEnabled = !self.running
+            safeOnlySwitch.addAction(UIAction { _ in
+                var area = DisplayViewArea.load(output: output)
+                area.safeAreaOnly = safeOnlySwitch.isOn
+                area.save(output: output)
+                refresh()
+            }, for: .valueChanged)
             func margin(_ title: String, _ side: WritableKeyPath<DisplayViewArea, Int>, limit: Int) -> SettingsRow {
                 let stepper = MarginStepper(maximum: limit)
                 stepper.value = current[keyPath: side]
@@ -3352,8 +3465,24 @@ extension ReceiverViewController {
                 }, for: .valueChanged)
                 return .control(title, stepper)
             }
+            var presetRows: [SettingsRow] = []
+            if self.outputMode == .yadea {
+                presetRows.append(.action(CWL("雅迪原车遮挡预设（顶 48 / 底 72 · 全屏避让）"), icon: ("scooter", .systemOrange)) { [unowned self] in
+                    guard !self.running else { return }
+                    DisplayViewArea.yadeaOSD.save(output: output)
+                    (self.settingsNavigation?.topViewController as? SettingsPageController)?.reload()
+                })
+            }
+            presetRows.append(.action(CWL("恢复全屏"), icon: ("arrow.up.left.and.arrow.down.right", .systemGray)) { [unowned self] in
+                guard !self.running else { return }
+                DisplayViewArea.full.save(output: output)
+                (self.settingsNavigation?.topViewController as? SettingsPageController)?.reload()
+            })
             return [
                 SettingsSection(self.headUnitOutput.selectedTitle, [.view(preview), .view(summary)]),
+                SettingsSection(CWL("避让方式"), footer: CWL("开启后地图背景依然铺满整个屏幕（不留黑边），仅让导航提示条、到达时间卡片和侧边栏避开上下边距；关闭则在边距外留纯黑底。"), [
+                    .control(CWL("全屏地图安全区（不留黑边）"), icon: ("map.fill", .systemBlue), safeOnlySwitch)
+                ]),
                 SettingsSection(CWL("边距"), footer: (self.editingLockedFooter.map { $0 + "\n" } ?? "")
                     + CWL("按输出画面的像素计算，每种输出分别保存，下次启动 CarPlay 时生效。区域每边至少保留 320 像素。"), [
                     margin(CWL("左"), \.left, limit: plan.width),
@@ -3361,11 +3490,7 @@ extension ReceiverViewController {
                     margin(CWL("上"), \.top, limit: plan.height),
                     margin(CWL("下"), \.bottom, limit: plan.height)
                 ]),
-                SettingsSection([.action(CWL("恢复全屏"), icon: ("arrow.up.left.and.arrow.down.right", .systemGray)) { [unowned self] in
-                    guard !self.running else { return }
-                    DisplayViewArea.full.save(output: output)
-                    (self.settingsNavigation?.topViewController as? SettingsPageController)?.reload()
-                }])
+                SettingsSection(presetRows)
             ]
         }
     }
@@ -3917,8 +4042,15 @@ extension ReceiverViewController {
         return [
             SettingsSection(CWL("雅迪 5/6/7 寸"), footer: CWL("参考最低仪表固件：5 寸 ≥ 1.44、6 寸 ≥ 1.28、7 寸 ≥ 1.94。iOS 不支持 Wi-Fi Direct，请在系统「设置 → 无线局域网」手动加入仪表 AP 热点（YD…ICM），并在「Wi-Fi 与网络」保存同一热点名称与密码后启动 CarPlay。IP 留空时自动尝试同网段 .1（默认 192.168.7.1）。"), rows),
             SettingsSection(CWL("流畅与便捷"), footer: CWL("「后台暂停手机预览」可在锁屏或切出 App 后停止手机端本地解码与画中画，降低发热并减少锁屏切换抖动（需保持「锁屏与后台继续运行」开启）。「自动启动」在 App 位于前台且手机已连上雅迪热点时，探测到仪表端口可达后自动启动 CarPlay。"), [
+                .page(CWL("CarPlay 安全区避让（避开状态栏 / 黄色 P）"), icon: ("rectangle.inset.filled", .systemGreen), detail: { [unowned self] in
+                    let area = DisplayViewArea.load(output: self.outputMode.rawValue)
+                    return area.isFull ? CWL("全屏") : (area.safeAreaOnly ? CWL("全屏避让") : CWL("黑边裁切"))
+                }) { [unowned self] in self.viewAreaPage() },
                 .control(CWL("后台暂停手机预览"), icon: ("battery.100.bolt", .systemGreen), yadeaPausePreviewSwitch),
                 .control(CWL("连上仪表 Wi-Fi 自动启动"), icon: ("bolt.car.fill", .systemOrange), yadeaAutoStartSwitch)
+            ]),
+            SettingsSection(CWL("屏幕镜像直投（高德/百度电动车路线）"), footer: CWL("解决 Apple CarPlay 没有两轮车路线的问题：点首页雅迪卡片的「屏幕镜像直投」，或在控制中心长按「屏幕录制 → CarWithin 雅迪投屏」开始直播，再切到高德/百度地图电动车模式即可。推荐横屏导航，或使用「竖屏导航裁切」保留顶部转向条并放大地图。注意：屏幕镜像需保持手机亮屏（可调低亮度省电），如需锁屏熄屏导航请用 CarPlay 模式。"), [
+                .control(CWL("镜像画面适配"), icon: ("aspectratio", .systemOrange), yadeaMirrorFramingControl)
             ]),
             SettingsSection(CWL("使用说明"), [
                 .guide(CWL("热点与端口"), icon: ("wifi", .systemOrange),
