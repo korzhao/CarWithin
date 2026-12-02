@@ -288,12 +288,16 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private let yadeaCard = UIStackView()
     private let yadeaCardStatus = UILabel()
     private let yadeaRetryButton = UIButton(type: .system)
+    private let yadeaTelemetryButton = UIButton(type: .system)
     private let yadeaAddressField = UITextField()
     private let yadeaControlPortField = UITextField()
     private let yadeaVideoPortField = UITextField()
     private let yadeaPausePreviewSwitch = UISwitch()
     private let yadeaAutoStartSwitch = UISwitch()
     private let yadeaMirrorBridge = YadeaMirrorBridgeServer()
+    private let yadeaBLE = YadeaVehicleBLEClient()
+    private var yadeaBLEObserverToken: UUID?
+    private var yadeaBLECardUpdateAt: TimeInterval = 0
     private let yadeaMirrorFramingControl = ChoiceMenu(items: YadeaMirrorFraming.allCases.map(\.title))
     private var yadeaMirrorActive = false
     #if !targetEnvironment(macCatalyst)
@@ -777,6 +781,14 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         yadeaSettings.configuration?.title = CWL("连接设置")
         yadeaSettings.addAction(UIAction { [weak self] _ in self?.revealSettings(output: true) }, for: .touchUpInside)
         yadeaCard.addArrangedSubview(yadeaSettings)
+        yadeaTelemetryButton.configuration = .tinted()
+        yadeaTelemetryButton.configuration?.baseForegroundColor = .systemTeal
+        yadeaTelemetryButton.configuration?.baseBackgroundColor = .systemTeal
+        yadeaTelemetryButton.configuration?.image = UIImage(systemName: "waveform.path.ecg")
+        yadeaTelemetryButton.configuration?.imagePadding = 6
+        yadeaTelemetryButton.configuration?.title = CWL("蓝牙整车遥测（电量 / 车速 / CSV）")
+        yadeaTelemetryButton.addAction(UIAction { [weak self] _ in self?.openYadeaBLETelemetry() }, for: .touchUpInside)
+        yadeaCard.addArrangedSubview(yadeaTelemetryButton)
         #if !targetEnvironment(macCatalyst)
         yadeaBroadcastPicker.preferredExtension = (Bundle.main.bundleIdentifier ?? "local.tds.carkit") + ".Broadcast"
         yadeaBroadcastPicker.showsMicrophoneButton = false
@@ -1097,6 +1109,13 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             self?.log(line)
         }
         yadeaMirrorBridge.start()
+        yadeaBLE.onLog = { [weak self] line in
+            self?.log(line)
+        }
+        yadeaBLEObserverToken = yadeaBLE.addObserver { [weak self] in
+            self?.refreshYadeaBLECardButton(throttled: true)
+        }
+        refreshYadeaBLECardButton(throttled: false)
         let recentHistory = LocalDiagnosticLog.recentLines(limit: 120)
         if !recentHistory.isEmpty {
             lines = recentHistory + [CWL("── 以上为重启前历史日志，完整记录请点下方「导出诊断日志」 ──")]
@@ -1122,6 +1141,10 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         }
     }
     deinit {
+        if let token = yadeaBLEObserverToken {
+            yadeaBLE.removeObserver(token)
+        }
+        yadeaBLE.disconnect()
         yadeaMirrorBridge.stop()
         instrumentAutoStartTimer?.invalidate()
         wifiPathMonitor.cancel()
@@ -2448,6 +2471,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     }
     @objc private func becameActive() {
         refreshNetworkAddresses()
+        refreshYadeaBLECardButton(throttled: false)
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
             self?.checkForUpdates(manual: false)
         }
@@ -4052,6 +4076,16 @@ extension ReceiverViewController {
             SettingsSection(CWL("屏幕镜像直投（高德/百度电动车路线）"), footer: CWL("解决 Apple CarPlay 没有两轮车路线的问题：点首页雅迪卡片的「屏幕镜像直投」，或在控制中心长按「屏幕录制 → CarWithin 雅迪投屏」开始直播，再切到高德/百度地图电动车模式即可。推荐横屏导航，或使用「竖屏导航裁切」保留顶部转向条并放大地图。注意：屏幕镜像需保持手机亮屏（可调低亮度省电），如需锁屏熄屏导航请用 CarPlay 模式。"), [
                 .control(CWL("镜像画面适配"), icon: ("aspectratio", .systemOrange), yadeaMirrorFramingControl)
             ]),
+            SettingsSection(CWL("蓝牙整车遥测（电量 / 车速 / 数据记录）"), footer: CWL("通过低功耗蓝牙（BLE）只读采集雅迪整车状态报文（车速、精准 SOC、电压、电流、功率、电池温度、剩余续航、总里程、故障码），支持自动从广播提取 MAC 推算热点密码，以及一键导出 CSV 数据用于骑行分析。"), [
+                .page(CWL("雅迪蓝牙遥测与 CSV 记录"), icon: ("waveform.path.ecg", .systemTeal), detail: { [unowned self] in
+                    if let sample = self.yadeaBLE.latestSample, self.yadeaBLE.isConnected {
+                        return sample.compactSummary
+                    }
+                    return self.yadeaBLE.phase.title
+                }) { [unowned self] in
+                    self.makeYadeaBLETelemetryViewController()
+                }
+            ]),
             SettingsSection(CWL("使用说明"), [
                 .guide(CWL("热点与端口"), icon: ("wifi", .systemOrange),
                        CWL("雅迪仪表使用 TCP 8888 控制握手与 1 Hz 心跳、UDP 8889 分片传输 JPEG 画面（单帧上限 80 KiB），分辨率和帧率由仪表自动协商。声音沿用 iPhone 或车辆蓝牙媒体音频，操作在 iPhone 上完成。")),
@@ -4059,6 +4093,62 @@ extension ReceiverViewController {
                        CWL("如果不知道 YD…ICM 热点的密码，可点上方「推算雅迪热点与密码」，输入车辆蓝牙 MAC 地址（如 AA:01:02:03:04:05）即可自动算出热点名称与 Yadea@… 密码并一键保存为 Wi-Fi 预设。"))
             ])
         ]
+    }
+
+    private func makeYadeaBLETelemetryViewController() -> YadeaBLETelemetryViewController {
+        YadeaBLETelemetryViewController(client: yadeaBLE) { [weak self] profile in
+            guard let self else { return }
+            do {
+                try WiFiCredentials.save(profile.password, for: profile.ssid)
+                WiFiPresetStore.upsert(ssid: profile.ssid, channel: 36, isOpen: false)
+                self.applyWiFiPreset(WiFiPreset(ssid: profile.ssid, channel: 36, isOpen: false))
+                self.updateYadeaStatus(CWL("已保存 Wi-Fi 预设“{1}”，密码已复制", [profile.ssid]))
+                self.reloadVisibleSettings()
+            } catch {
+                self.log(CWL("保存雅迪 Wi-Fi 预设失败：{1}", [error.localizedDescription]))
+            }
+        }
+    }
+
+    private func openYadeaBLETelemetry() {
+        let controller = makeYadeaBLETelemetryViewController()
+        let nav = UINavigationController(rootViewController: controller)
+        present(nav, animated: true)
+    }
+
+    private func refreshYadeaBLECardButton(throttled: Bool) {
+        if throttled {
+            guard UIApplication.shared.applicationState == .active else { return }
+            let now = ProcessInfo.processInfo.systemUptime
+            guard now - yadeaBLECardUpdateAt >= 0.8 else { return }
+            yadeaBLECardUpdateAt = now
+        }
+        var config = yadeaTelemetryButton.configuration ?? .tinted()
+        if yadeaBLE.isConnected, let sample = yadeaBLE.latestSample {
+            let rec = yadeaBLE.recordedRowCount > 0 ? " · 已录 \(yadeaBLE.recordedRowCount) 条" : ""
+            config.title = CWL("蓝牙遥测已连接")
+            config.subtitle = sample.compactSummary + rec
+            config.baseForegroundColor = .systemGreen
+            config.baseBackgroundColor = .systemGreen
+        } else if yadeaBLE.phase == .needsToken {
+            config.title = CWL("蓝牙遥测：需 V2 dkInfo")
+            config.subtitle = CWL("点按查看 RandKey 详情或输入 Token")
+            config.baseForegroundColor = .systemOrange
+            config.baseBackgroundColor = .systemOrange
+        } else if yadeaBLE.isConnected {
+            config.title = CWL("蓝牙遥测：\(yadeaBLE.phase.title)")
+            config.subtitle = yadeaBLE.statusMessage
+            config.baseForegroundColor = .systemTeal
+            config.baseBackgroundColor = .systemTeal
+        } else {
+            config.title = CWL("蓝牙整车遥测（电量 / 车速 / CSV）")
+            config.subtitle = yadeaBLE.recordedRowCount > 0
+                ? CWL("已存 {1} 条 CSV · 点按连接或导出", [String(yadeaBLE.recordedRowCount)])
+                : CWL("扫车提取 MAC / 读真实电量车速 / 导出 CSV")
+            config.baseForegroundColor = .systemTeal
+            config.baseBackgroundColor = .systemTeal
+        }
+        yadeaTelemetryButton.configuration = config
     }
 
     private func presentYadeaCredentialCalculator() {
